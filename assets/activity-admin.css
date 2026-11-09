@@ -1,0 +1,35 @@
+/* DoctorX Hardening: the activity record's screens (record, History insights, more settings). */
+
+#drx-activity .drx-a-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:12px 0}
+#drx-activity .drx-a-filters label{display:flex;flex-direction:column;font-size:12px;gap:2px}
+#drx-activity td.drx-a-what details summary{cursor:pointer;color:#2271b1}
+#drx-activity table.drx-a-ctx{border-collapse:collapse;margin-top:6px;max-width:900px}
+#drx-activity table.drx-a-ctx td{border:1px solid #dcdcde;padding:3px 6px;vertical-align:top;font-family:monospace;font-size:12px;word-break:break-all}
+#drx-activity .drx-a-level{display:inline-block;padding:0 6px;border-radius:3px;background:#f0f0f1;font-size:12px}
+#drx-activity .drx-a-level-warning,#drx-activity .drx-a-level-error,#drx-activity .drx-a-level-critical{background:#fcf0f1;color:#8a2424}
+#drx-activity .drx-a-level-notice{background:#fcf9e8;color:#614a00}
+#drx-activity .drx-a-count{font-weight:600}
+@media (max-width:782px){#drx-activity table.widefat{display:block;overflow-x:auto}#drx-activity .drx-a-filters label,#drx-activity .drx-a-filters select,#drx-activity .drx-a-filters input{max-width:100%}}
+
+#drx-activity-insights .drx-i-tiles{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
+#drx-activity-insights .drx-i-tile{background:#fff;border:1px solid #c3c4c7;border-radius:4px;padding:10px 14px;min-width:140px}
+#drx-activity-insights .drx-i-tile b{display:block;font-size:22px;line-height:1.3}
+#drx-activity-insights .drx-i-tile span{color:#50575e}
+#drx-activity-insights .drx-i-card{background:#fff;border:1px solid #c3c4c7;border-radius:4px;padding:12px 16px;margin:12px 0;max-width:900px}
+#drx-activity-insights .drx-i-bar{display:flex;align-items:center;gap:8px;margin:3px 0}
+#drx-activity-insights .drx-i-bar span:first-child{width:200px}
+#drx-activity-insights .drx-i-bar i{display:block;height:10px;background:#2271b1;border-radius:0 2px 2px 0;min-width:2px}
+#drx-activity-insights .drx-i-cal{display:grid;grid-template-columns:repeat(7,28px);gap:2px}
+#drx-activity-insights .drx-i-cal div{width:28px;height:22px;border-radius:2px;font-size:10px;text-align:center;line-height:22px;color:#1d2327}
+#drx-activity-insights .drx-i-boxes{display:flex;flex-wrap:wrap;gap:12px}
+#drx-activity-insights .drx-i-boxes table{min-width:200px}
+
+#drx-activity-more .drx-m-card{background:#fff;border:1px solid #c3c4c7;border-radius:4px;padding:8px 16px 12px;margin:14px 0;max-width:1000px}
+#drx-activity-more .drx-m-card h2{margin-top:10px}
+#drx-activity-more form label{display:inline-block;margin:3px 10px 3px 0}
+#drx-activity-more table.widefat td{vertical-align:top}
+#drx-activity-more .drx-m-grid{display:flex;flex-wrap:wrap;gap:4px 18px}
+#drx-activity-more details summary{cursor:pointer;color:#2271b1}
+#drx-activity-more input[type=text],#drx-activity-more input[type=password],#drx-activity-more textarea{max-width:100%}
+#drx-activity-more select{max-width:100%}
+@media (max-width:782px){#drx-activity-more .drx-m-card{padding:6px 10px}#drx-activity-more table.widefat{display:block;overflow-x:auto}#drx-activity-more form label{display:block;max-width:100%}#drx-activity-more form label input[type=text],#drx-activity-more form label input[type=password],#drx-activity-more form label input[type=url],#drx-activity-more textarea{width:100%;box-sizing:border-box}}

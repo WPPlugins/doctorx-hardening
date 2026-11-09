@@ -1,0 +1,8 @@
+/* DoctorX Hardening: Settings > Hardening, the sign-in and server tab. */
+
+#drx-guard .drx-g-num{display:inline-block;margin:0 1em .5em 0}
+#drx-guard textarea.code{width:100%;max-width:760px;font-family:monospace}
+#drx-guard .drx-g-way{background:#fff;border-left:4px solid #2271b1;padding:8px 12px;max-width:760px}
+#drx-guard table.widefat{max-width:760px}
+#drx-guard .drx-g-diff td:first-child{white-space:nowrap}
+@media (max-width:600px){#drx-guard .drx-g-num{display:block}}
