@@ -63,6 +63,12 @@ final class DoctorX_Hardening_Self_Check {
 	/** @var int Folders looked into by the last scan. */
 	private static $scanned = 0;
 
+	/** @var string[] Top-level folders of uploads the scan leaves alone without listing them (very large trees). */
+	private static $prune = array();
+
+	/** A folder with more names than this is a very large tree: the scan does not go into it (it is never read whole). */
+	const MAX_NAMES = 20000;
+
 	public static function init() {
 		add_action( 'doctorx_hardening_daily', array( __CLASS__, 'daily' ) );
 		add_action( 'init', array( __CLASS__, 'maybe_answer_probe' ), 0 );
@@ -434,8 +440,9 @@ final class DoctorX_Hardening_Self_Check {
 				$named[] = $dir;
 			}
 		}
-		$found = array();
-		$left  = self::MAX_SCAN;
+		$found       = array();
+		$left        = self::MAX_SCAN;
+		self::$prune = DoctorX_Hardening_Media_Trees::known_large(); // Very large trees of pictures: never listed.
 		self::scan( $base, 0, $found, $left, microtime( true ) + 5 );
 		self::$scanned = self::MAX_SCAN - $left;
 		$scanned       = array();
@@ -512,7 +519,14 @@ final class DoctorX_Hardening_Self_Check {
 		if ( $depth >= 3 || count( $out ) >= self::MAX_FOLDERS ) {
 			return;
 		}
-		$items = is_readable( $dir ) ? scandir( $dir ) : false;
+		$list = is_readable( $dir ) ? self::names( $dir ) : array(
+			'names' => false,
+			'all'   => true,
+		);
+		if ( ! $list['all'] && $depth > 0 ) {
+			return; // More names than MAX_NAMES: a very large tree, not a place for private folders.
+		}
+		$items = $list['names'];
 		if ( ! is_array( $items ) ) {
 			return;
 		}
@@ -524,11 +538,50 @@ final class DoctorX_Hardening_Self_Check {
 			if ( 0 === $depth && preg_match( '/^\d{4}$/', $name ) ) {
 				continue; // The media library's year folders hold no private folders.
 			}
+			if ( 0 === $depth && in_array( $name, self::$prune, true ) ) {
+				continue; // A very large tree of pictures: left alone before it is listed.
+			}
 			if ( ++$seen > 200 || $left <= 0 ) {
 				break;
 			}
 			self::scan( $dir . '/' . $name, $depth + 1, $out, $left, $until );
 		}
+	}
+
+	/**
+	 * The names in a folder, sorted, read one at a time and at most MAX_NAMES of them (a folder is never read whole
+	 * into memory).
+	 *
+	 * @param string $dir Folder.
+	 * @return array names (string[], or false when it cannot be read), all (false when there were more).
+	 */
+	private static function names( $dir ) {
+		$dh = is_dir( $dir ) && is_readable( $dir ) ? opendir( $dir ) : false;
+		if ( false === $dh ) {
+			return array(
+				'names' => false,
+				'all'   => true,
+			);
+		}
+		$names = array();
+		$all   = true;
+		while ( true ) { // One name at a time.
+			$name = readdir( $dh );
+			if ( false === $name ) {
+				break;
+			}
+			if ( count( $names ) >= self::MAX_NAMES ) {
+				$all = false;
+				break;
+			}
+			$names[] = (string) $name;
+		}
+		closedir( $dh );
+		sort( $names, SORT_STRING ); // The order scandir() gave.
+		return array(
+			'names' => $names,
+			'all'   => $all,
+		);
 	}
 
 	/**
@@ -702,6 +755,7 @@ final class DoctorX_Hardening_Self_Check {
 				self::section_folders( $r );
 			}
 		}
+		DoctorX_Hardening_Media_Trees::section(); // Only with Wordfence active.
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="drxh_self_check">';
 		wp_nonce_field( 'drxh_self_check' );
 		echo '<p><button class="button">' . esc_html__( 'Check now', 'doctorx-hardening' ) . '</button></p></form>';

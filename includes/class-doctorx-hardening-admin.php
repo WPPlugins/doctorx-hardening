@@ -394,15 +394,27 @@ final class DoctorX_Hardening_Admin {
 		$name     = DoctorX_Hardening::OPTION;
 		$left     = DoctorX_Hardening::left_for_you(); // "Author pages" was left off by DoctorX's installer, and nobody has saved the settings since.
 		// Which tab to show (a link, no form, nothing changed): sanitized as read and only ever one of the screen's own tab names.
-		$tab      = isset( $_GET['tab'] ) && DoctorX_Hardening_Guard_Admin::TAB === sanitize_key( wp_unslash( $_GET['tab'] ) ) ? DoctorX_Hardening_Guard_Admin::TAB : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$tab      = isset( $_GET['tab'] ) && in_array( sanitize_key( wp_unslash( $_GET['tab'] ) ), array( DoctorX_Hardening_Guard_Admin::TAB, DoctorX_Hardening_Csp::TAB, DoctorX_Hardening_Places::TAB ), true ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		?>
 		<div class="wrap">
 			<h1><?php esc_html_e( 'Hardening', 'doctorx-hardening' ); ?></h1>
 			<nav class="nav-tab-wrapper" aria-label="<?php esc_attr_e( 'Hardening screens', 'doctorx-hardening' ); ?>">
 				<a href="<?php echo esc_url( self::url() ); ?>" class="nav-tab<?php echo '' === $tab ? ' nav-tab-active' : ''; ?>"<?php echo '' === $tab ? ' aria-current="page"' : ''; ?>><?php esc_html_e( 'Protections', 'doctorx-hardening' ); ?></a>
-				<a href="<?php echo esc_url( DoctorX_Hardening_Guard_Admin::url() ); ?>" class="nav-tab<?php echo '' !== $tab ? ' nav-tab-active' : ''; ?>"<?php echo '' !== $tab ? ' aria-current="page"' : ''; ?>><?php esc_html_e( 'Sign-in and server', 'doctorx-hardening' ); ?></a>
+				<a href="<?php echo esc_url( DoctorX_Hardening_Guard_Admin::url() ); ?>" class="nav-tab<?php echo DoctorX_Hardening_Guard_Admin::TAB === $tab ? ' nav-tab-active' : ''; ?>"<?php echo DoctorX_Hardening_Guard_Admin::TAB === $tab ? ' aria-current="page"' : ''; ?>><?php esc_html_e( 'Sign-in and server', 'doctorx-hardening' ); ?></a>
+				<a href="<?php echo esc_url( DoctorX_Hardening_Csp_Admin::url() ); ?>" class="nav-tab<?php echo DoctorX_Hardening_Csp::TAB === $tab ? ' nav-tab-active' : ''; ?>"<?php echo DoctorX_Hardening_Csp::TAB === $tab ? ' aria-current="page"' : ''; ?>><?php esc_html_e( 'Content policy reports', 'doctorx-hardening' ); ?></a>
+				<a href="<?php echo esc_url( DoctorX_Hardening_Places::url() ); ?>" class="nav-tab<?php echo DoctorX_Hardening_Places::TAB === $tab ? ' nav-tab-active' : ''; ?>"<?php echo DoctorX_Hardening_Places::TAB === $tab ? ' aria-current="page"' : ''; ?>><?php esc_html_e( 'Where visitors come from', 'doctorx-hardening' ); ?></a>
 			</nav>
 			<?php
+			if ( DoctorX_Hardening_Csp::TAB === $tab ) {
+				DoctorX_Hardening_Csp_Admin::render();
+				echo '</div>';
+				return;
+			}
+			if ( DoctorX_Hardening_Places::TAB === $tab ) {
+				DoctorX_Hardening_Places::render();
+				echo '</div>';
+				return;
+			}
 			if ( '' !== $tab ) {
 				DoctorX_Hardening_Guard_Admin::render();
 				echo '</div>';

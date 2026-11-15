@@ -246,6 +246,7 @@ final class DoctorX_Hardening_Activity {
 			'SimpleHistoryLogger'          => __( 'Simple History (imported)', 'doctorx-hardening' ),
 			'CoreFilesLogger'              => __( 'WordPress\'s own files', 'doctorx-hardening' ),
 			'DoctorXHardening'             => __( 'Two-step sign-in', 'doctorx-hardening' ),
+			'DoctorXSignInGuard'           => __( 'Sign-in guard', 'doctorx-hardening' ),
 			self::OWN                      => __( 'Activity record', 'doctorx-hardening' ),
 			'WooCommerceLogger'            => __( 'WooCommerce', 'doctorx-hardening' ),
 			'GravityFormsLogger'           => __( 'Gravity Forms', 'doctorx-hardening' ),
@@ -507,6 +508,16 @@ final class DoctorX_Hardening_Activity {
 			$xff = array();
 			if ( ! isset( $context['_server_remote_addr'] ) ) {
 				$context['_server_remote_addr'] = $ip;
+				if ( DoctorX_Hardening_Guard::on( 'real_ip' ) ) {
+					// 0.13.0: behind the proxies the owner named, the visitor's own address (the one the sign-in guard and
+					// the limits use) is the event's address. The proxy's address stays with the event's details.
+					$own = self::ip( DoctorX_Hardening_Guard::ip() );
+					if ( '' !== $own && $own !== $ip ) {
+						$context['_server_proxy_addr']  = $ip;
+						$context['_server_remote_addr'] = $own;
+						$ip                             = $own;
+					}
+				}
 				foreach ( self::forward_headers() as $header ) {
 					if ( empty( $_SERVER[ $header ] ) || ! is_string( $_SERVER[ $header ] ) ) {
 						continue;

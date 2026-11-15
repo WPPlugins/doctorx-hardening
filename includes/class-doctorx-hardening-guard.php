@@ -23,6 +23,9 @@
  *
  * Addresses: REMOTE_ADDR. Behind a proxy (Cloudflare, a load balancer) the owner names the header the proxy
  * sets AND the proxy's own addresses; the header is believed only on requests that come from those addresses.
+ * 0.13.0 (Feature Map row x.051), off until "Use the visitor's own address" is ticked: Cloudflare's published ranges
+ * may be named as proxies too (kept current by the owner's Update button), and then the activity record and the
+ * other DoctorX plugins (filter doctorx_visitor_ip) use the same address as the guard.
  *
  * @package DoctorX_Hardening
  */
@@ -73,6 +76,8 @@ final class DoctorX_Hardening_Guard {
 			'probe_hits'       => 3,
 			'probe_days'       => 7,
 			'cf_purge'         => 0,
+			'real_ip'          => 0,
+			'proxy_cf'         => 0,
 		);
 	}
 
@@ -106,6 +111,19 @@ final class DoctorX_Hardening_Guard {
 			wp_set_option_autoload( self::OPTION, true );
 		}
 		self::forget();
+	}
+
+	/**
+	 * What follows a save of the switches on Settings, Hardening.
+	 *
+	 * @param array $old The settings before.
+	 * @param array $now The settings saved.
+	 */
+	public static function saved( array $old, array $now ) {
+		// The probe ban switched off: the probes counted so far are forgotten, so switched on again it starts afresh.
+		if ( empty( $now['probe_ban'] ) && ! empty( $old['probe_ban'] ) ) {
+			delete_option( DoctorX_Hardening_Probe_Ban::HITS );
+		}
 	}
 
 	/** Forget what was read in this request (after a save, or in a check that changes the row). */
@@ -169,6 +187,99 @@ final class DoctorX_Hardening_Guard {
 		if ( ! empty( $s['cf_purge'] ) ) {
 			DoctorX_Hardening_Cloudflare::init_purge();
 		}
+		if ( ! empty( $s['real_ip'] ) ) {
+			// Every DoctorX plugin then counts and records the visitor by this same answer (DoctorX Visitor Address
+			// gives this filter the last word). Early, so a host's own filter can still change it after.
+			add_filter( 'doctorx_visitor_ip', array( __CLASS__, 'visitor_ip' ), 1, 2 );
+		}
+	}
+
+	/**
+	 * Filter doctorx_visitor_ip (only while "Use the visitor's own address" is ticked): the guard's answer.
+	 *
+	 * @param string $ip     What DoctorX Visitor Address worked out.
+	 * @param string $remote REMOTE_ADDR.
+	 * @return string
+	 */
+	public static function visitor_ip( $ip, $remote = '' ) {
+		$mine = self::ip();
+		return '' !== $mine ? $mine : $ip;
+	}
+
+	/** Ranges that are not public internet addresses (RFC 6890 and the like): never in a list of Cloudflare's edges. */
+	const NOT_PUBLIC = '0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.0.0.0/24 192.0.2.0/24 192.88.99.0/24 192.168.0.0/16 198.18.0.0/15 198.51.100.0/24 203.0.113.0/24 224.0.0.0/3 ::/8 64:ff9b::/96 100::/64 2001::/23 2001:db8::/32 2002::/16 fc00::/7 fe80::/10 ff00::/8';
+
+	/** The option that keeps Cloudflare's list as the owner last fetched it (none until the Update button is pressed). */
+	const CF_RANGES = 'doctorx_hardening_cf_ranges';
+
+	/**
+	 * Cloudflare's published ranges: the list the owner last fetched with the Update button, or the one the plugin came
+	 * with (EDGES).
+	 *
+	 * @return string[]
+	 */
+	public static function cf_ranges() {
+		$all  = wp_load_alloptions();
+		$kept = isset( $all[ self::CF_RANGES ] ) ? get_option( self::CF_RANGES, array() ) : array();
+		if ( is_array( $kept ) && ! empty( $kept['list'] ) && is_array( $kept['list'] ) ) {
+			return array_values( array_map( 'strval', $kept['list'] ) );
+		}
+		return preg_split( '/\s+/', self::EDGES, -1, PREG_SPLIT_NO_EMPTY );
+	}
+
+	/** @return int When the owner last fetched Cloudflare's list (0: never, the list this version was made with). */
+	public static function cf_ranges_at() {
+		$kept = get_option( self::CF_RANGES, array() );
+		return is_array( $kept ) && isset( $kept['at'] ) ? (int) $kept['at'] : 0;
+	}
+
+	/**
+	 * Fetch Cloudflare's published address lists (api.cloudflare.com/client/v4/ips, which needs no token) and keep them,
+	 * only when the owner presses Update. A list that does not look right (fewer than ten ranges, an entry that is no
+	 * range) is not kept: the list before stays.
+	 *
+	 * @return true|WP_Error
+	 */
+	public static function update_cf_ranges() {
+		if ( ! DoctorX_Hardening_Activity_Forward::may_send() ) {
+			return new WP_Error( 'drxh_cf_ranges', __( 'This website is set up not to send to outside services, so Cloudflare\'s list was not fetched. The list before is kept.', 'doctorx-hardening' ) );
+		}
+		$wrong = new WP_Error( 'drxh_cf_ranges', __( 'Cloudflare\'s list did not look right, so it was not kept. The list before is kept.', 'doctorx-hardening' ) );
+		$res   = wp_safe_remote_get( 'https://api.cloudflare.com/client/v4/ips', array( 'timeout' => 10, 'redirection' => 1, 'limit_response_size' => 65536 ) );
+		if ( is_wp_error( $res ) || 200 !== (int) wp_remote_retrieve_response_code( $res ) ) {
+			return new WP_Error( 'drxh_cf_ranges', __( 'Cloudflare\'s list could not be fetched just now. The list before is kept.', 'doctorx-hardening' ) );
+		}
+		$json = json_decode( (string) wp_remote_retrieve_body( $res ), true );
+		if ( ! is_array( $json ) || empty( $json['success'] ) || ! isset( $json['result'] ) || ! is_array( $json['result'] ) ) {
+			return $wrong;
+		}
+		$list = array();
+		foreach ( array( 'ipv4_cidrs', 'ipv6_cidrs' ) as $k ) {
+			foreach ( isset( $json['result'][ $k ] ) && is_array( $json['result'][ $k ] ) ? $json['result'][ $k ] : array() as $line ) {
+				$parts = explode( '/', (string) $line, 2 );
+				$max   = false !== strpos( $parts[0], ':' ) ? 128 : 32;
+				if ( 2 !== count( $parts ) || false === filter_var( $parts[0], FILTER_VALIDATE_IP ) || ! ctype_digit( $parts[1] ) || (int) $parts[1] > $max || (int) $parts[1] < 8 ) {
+					return $wrong;
+				}
+				// A private, shared or reserved range (or one that holds such a range) is no Cloudflare edge: believed, it
+				// would let anybody on that network name any visitor. Such a list is not kept, the list before stays.
+				if ( ( 32 === $max && (int) $parts[1] < 11 ) || ( 128 === $max && (int) $parts[1] < 12 ) || self::in_list( $parts[0], self::NOT_PUBLIC ) ) {
+					return $wrong;
+				}
+				foreach ( preg_split( '/\s+/', self::NOT_PUBLIC, -1, PREG_SPLIT_NO_EMPTY ) as $bad ) {
+					if ( self::in_list( explode( '/', $bad, 2 )[0], (string) $line ) ) {
+						return $wrong;
+					}
+				}
+				$list[] = (string) $line;
+			}
+		}
+		$list = array_values( array_unique( $list ) );
+		if ( count( $list ) < 10 ) {
+			return $wrong;
+		}
+		update_option( self::CF_RANGES, array( 'list' => $list, 'at' => time() ), true );
+		return true;
 	}
 
 	/**
@@ -211,6 +322,17 @@ final class DoctorX_Hardening_Guard {
 		$remote = isset( $_SERVER['REMOTE_ADDR'] ) ? trim( sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) ) : ''; // Then checked as an address below.
 		$remote = self::plain( $remote, false );
 		$header = (string) $s['proxy_header'];
+		$list   = (string) $s['proxies'];
+		if ( ! empty( $s['real_ip'] ) && ! empty( $s['proxy_cf'] ) && '' !== $remote ) {
+			// Cloudflare's ranges are the site's proxies too: a request from one of them names its visitor in
+			// CF-Connecting-IP (Cloudflare writes it itself, a visitor cannot choose it).
+			$cf = implode( "\n", self::cf_ranges() );
+			if ( self::in_list( $remote, $cf ) ) {
+				$one = isset( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ? self::plain( sanitize_text_field( wp_unslash( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ) ) : ''; // Checked as one address.
+				return '' !== $one ? $one : $remote;
+			}
+			$list .= "\n" . $cf; // Behind the host's own proxy too: a Cloudflare hop in its header is passed over.
+		}
 		if ( '' === $remote || '' === $header || ! in_array( $header, array( 'HTTP_CF_CONNECTING_IP', 'HTTP_X_REAL_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_TRUE_CLIENT_IP' ), true ) ) {
 			return $remote;
 		}
@@ -227,9 +349,31 @@ final class DoctorX_Hardening_Guard {
 				// the proxy's own address is counted.
 				return $remote;
 			}
-			if ( ! self::in_list( $hop, (string) $s['proxies'] ) ) {
+			if ( ! self::in_list( $hop, $list ) ) {
 				return $hop;
 			}
+		}
+		return $remote;
+	}
+
+	/**
+	 * The proxy this request came through when it is not named (0.13.0): the request carries a forwarded header that was
+	 * not believed, from a public address that is not on the trusted list. Everybody who comes through such a proxy has
+	 * its one address, so a limit per visitor would count them all as one.
+	 *
+	 * @return string The proxy's address, or '' (no forwarded header, a proxy named here, or a private address).
+	 */
+	public static function unnamed_proxy() {
+		$remote = isset( $_SERVER['REMOTE_ADDR'] ) ? self::plain( sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) ) : ''; // Checked as one address.
+		if ( '' === $remote ) {
+			return '';
+		}
+		$sent = false;
+		foreach ( array( 'HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'HTTP_TRUE_CLIENT_IP', 'HTTP_FORWARDED' ) as $h ) {
+			$sent = $sent || ( isset( $_SERVER[ $h ] ) && is_string( $_SERVER[ $h ] ) && '' !== trim( sanitize_text_field( wp_unslash( $_SERVER[ $h ] ) ) ) );
+		}
+		if ( ! $sent || self::ip() !== $remote || false === filter_var( $remote, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE ) || self::in_list( $remote, self::trusted_text() ) ) {
+			return '';
 		}
 		return $remote;
 	}
@@ -425,7 +569,7 @@ final class DoctorX_Hardening_Guard {
 		return self::in_list( $ip, self::trusted_text() );
 	}
 
-	/** The trusted list on the settings screen with the addresses code adds, one per line. */
+	/** The trusted list on the settings screen (its host names as the address each points to now) with the addresses code adds, one per line. */
 	public static function trusted_text() {
 		/**
 		 * Addresses that may never be paused, beyond the trusted list on the settings screen (for example an office
@@ -434,7 +578,12 @@ final class DoctorX_Hardening_Guard {
 		 * @param string[] $extra Addresses or ranges.
 		 */
 		$extra = (array) apply_filters( 'doctorx_hardening_trusted_addresses', array() );
-		return (string) self::settings()['trusted'] . "\n" . implode( "\n", array_map( 'strval', $extra ) );
+		$own   = (string) self::settings()['trusted'];
+		// A host name on the list is read as the one address it points to now (a list without a name is as it was).
+		if ( class_exists( 'DoctorX_Hardening_Trusted_Names', false ) ) {
+			$own = DoctorX_Hardening_Trusted_Names::swap( $own );
+		}
+		return $own . "\n" . implode( "\n", array_map( 'strval', $extra ) );
 	}
 
 	/**

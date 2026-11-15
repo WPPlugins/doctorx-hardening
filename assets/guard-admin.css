@@ -6,3 +6,16 @@
 #drx-guard table.widefat{max-width:760px}
 #drx-guard .drx-g-diff td:first-child{white-space:nowrap}
 @media (max-width:600px){#drx-guard .drx-g-num{display:block}}
+#drx-guard .drx-g-names{max-width:760px;margin:.5em 0 .5em 1.4em;list-style:disc;overflow-wrap:anywhere}
+#drx-guard .drx-g-zones label{display:inline-block;margin:.25em 0;overflow-wrap:anywhere}
+#drx-guard #drx-cf-office-preview h4{margin:1em 0 .3em;overflow-wrap:anywhere}
+/* Where visitors come from (0.15.0). */
+#drx-places{max-width:960px}
+#drx-places p{max-width:760px}
+#drx-places form{display:inline-block;margin:0 .5em .5em 0}
+#drx-places .drx-places-grid{display:flex;flex-wrap:wrap;gap:1em 2em;margin-top:1em}
+#drx-places .drx-places-col{flex:1 1 320px;min-width:0}
+#drx-places table.drx-places-table{width:100%}
+#drx-places .drx-places-table td{overflow-wrap:anywhere}
+#drx-places .drx-places-table .num{text-align:right;white-space:nowrap;width:7em}
+@media (max-width:600px){#drx-places .drx-places-table .num{width:auto}}

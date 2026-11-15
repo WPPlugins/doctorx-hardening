@@ -13,7 +13,7 @@ final class DoctorX_Hardening_Guard_Admin {
 	const TAB = 'guard';
 
 	public static function init() {
-		foreach ( array( 'save', 'lift', 'unban', 'cf_token', 'cf_preview', 'cf_apply', 'cf_undo', 'cf_copy', 'cf_bans', 'rules_dl' ) as $do ) {
+		foreach ( array( 'save', 'lift', 'unban', 'cf_token', 'cf_preview', 'cf_apply', 'cf_undo', 'cf_copy', 'cf_bans', 'rules_dl', 'cf_office', 'cf_office_apply', 'lines_done', 'cf_stale', 'cf_stale_apply', 'cf_ranges' ) as $do ) {
 			add_action( 'admin_post_drxh_guard_' . $do, array( __CLASS__, 'do_' . $do ) );
 		}
 		add_action( 'admin_notices', array( __CLASS__, 'way_back_notice' ) );
@@ -61,6 +61,24 @@ final class DoctorX_Hardening_Guard_Admin {
 		self::$doing = (string) $do;
 	}
 
+	/**
+	 * May this person change the parts that reach past this one site (host names on the trusted list, the trusted
+	 * addresses on every Cloudflare zone)? manage_options, and on a multisite network a network administrator.
+	 *
+	 * @return bool
+	 */
+	public static function may_reach() {
+		return current_user_can( 'manage_options' ) && ( ! is_multisite() || is_super_admin() );
+	}
+
+	/** guard() for those parts: refused unless may_reach(). */
+	private static function guard_reach( $do ) {
+		self::guard( $do );
+		if ( ! self::may_reach() ) {
+			wp_die( esc_html__( 'You do not have permission to do that.', 'doctorx-hardening' ), '', array( 'response' => 403 ) );
+		}
+	}
+
 	private static function back( $msg, $state = 'success', $anchor = '' ) {
 		DoctorX_Hardening_Hold::put_for( get_current_user_id(), 'guard_msg', array( 'msg' => (string) $msg, 'state' => (string) $state ), 5 * MINUTE_IN_SECONDS );
 		wp_safe_redirect( self::url() . ( '' !== $anchor ? '#' . $anchor : '' ) );
@@ -87,8 +105,11 @@ final class DoctorX_Hardening_Guard_Admin {
 		return sanitize_textarea_field( wp_unslash( $_POST[ $key ] ) );
 	}
 
-	/** Clean a list of addresses and ranges: what cannot be read is left out (and said). */
-	public static function clean_list( $raw, &$dropped = array() ) {
+	/**
+	 * Clean a list of addresses and ranges: what cannot be read is left out (and said). With $names, a host name is kept
+	 * too (the trusted list: see DoctorX_Hardening_Trusted_Names).
+	 */
+	public static function clean_list( $raw, &$dropped = array(), $names = false ) {
 		$keep = array();
 		foreach ( preg_split( '/[\s,]+/', (string) $raw, -1, PREG_SPLIT_NO_EMPTY ) as $item ) {
 			$parts = explode( '/', $item, 2 );
@@ -96,6 +117,8 @@ final class DoctorX_Hardening_Guard_Admin {
 			$min   = false !== strpos( $parts[0], ':' ) && false === strpos( DoctorX_Hardening_Guard::plain( $parts[0] ), ':' ) ? 96 : 0; // ::ffff:198.51.100.0 takes /96 to /128.
 			if ( false !== filter_var( $parts[0], FILTER_VALIDATE_IP ) && ( ! isset( $parts[1] ) || ( ctype_digit( $parts[1] ) && (int) $parts[1] <= $max && (int) $parts[1] >= $min ) ) ) {
 				$keep[] = $item;
+			} elseif ( $names && DoctorX_Hardening_Trusted_Names::is_name( $item ) ) {
+				$keep[] = strtolower( $item );
 			} else {
 				$dropped[] = $item;
 			}
@@ -109,14 +132,34 @@ final class DoctorX_Hardening_Guard_Admin {
 		$new  = array();
 		$said = array();
 		$warn = false;
-		foreach ( array( 'lockout', 'lock_names', 'one_message', 'no_app_passwords', 'no_xmlrpc', 'no_embed_author', 'hide_version', 'require_2fa', 'mail_code', 'door', 'probe_ban', 'cf_purge' ) as $k ) {
+		foreach ( array( 'lockout', 'lock_names', 'one_message', 'no_app_passwords', 'no_xmlrpc', 'no_embed_author', 'hide_version', 'require_2fa', 'mail_code', 'door', 'probe_ban', 'cf_purge', 'real_ip', 'proxy_cf' ) as $k ) {
 			$new[ $k ] = '' !== (string) self::post( $k ) ? 1 : 0;
 		}
 		foreach ( array( 'lock_fails', 'lock_hours', 'lock_days', 'soft_minutes', 'probe_hits', 'probe_days' ) as $k ) {
 			$new[ $k ] = (int) self::post( $k, $old[ $k ] );
 		}
 		$dropped         = array();
-		$new['trusted']  = self::clean_list( self::post( 'trusted' ), $dropped );
+		$new['trusted']  = self::clean_list( self::post( 'trusted' ), $dropped, true );
+		$names_before    = DoctorX_Hardening_Trusted_Names::names_in( (string) $old['trusted'] );
+		$names_now       = DoctorX_Hardening_Trusted_Names::names_in( $new['trusted'] );
+		if ( $names_now !== $names_before && ! self::may_reach() ) {
+			// On a network, only a network administrator adds or takes away a name: the names that were there stay.
+			$plain          = array_filter(
+				preg_split( '/[\s,]+/', $new['trusted'], -1, PREG_SPLIT_NO_EMPTY ),
+				static function ( $i ) {
+					return ! DoctorX_Hardening_Trusted_Names::is_name( $i );
+				}
+			);
+			$new['trusted'] = implode( "\n", array_unique( array_merge( $plain, $names_before ) ) );
+			$names_now      = $names_before;
+			$warn           = true;
+			$said[]         = __( 'Host names on the trusted list were not changed: on a network only a network administrator adds or takes them away.', 'doctorx-hardening' );
+		}
+		if ( count( array_filter( preg_split( '/[\s,]+/', $new['trusted'], -1, PREG_SPLIT_NO_EMPTY ), array( 'DoctorX_Hardening_Trusted_Names', 'is_name' ) ) ) > DoctorX_Hardening_Trusted_Names::MAX ) {
+			$warn = true;
+			/* translators: %d: how many names */
+			$said[] = sprintf( __( 'Only the first %d host names on the trusted list are looked up.', 'doctorx-hardening' ), DoctorX_Hardening_Trusted_Names::MAX );
+		}
 		$new['proxies']  = self::clean_list( self::post( 'proxies' ), $dropped );
 		if ( $dropped ) {
 			$warn = true;
@@ -161,17 +204,26 @@ final class DoctorX_Hardening_Guard_Admin {
 		}
 		DoctorX_Hardening_Guard::save( $new );
 		$now = DoctorX_Hardening_Guard::settings();
+		if ( $names_before || $names_now ) {
+			DoctorX_Hardening_Trusted_Names::saved(); // Looked up now, so the screen shows what each name points to.
+		}
 		if ( $now['door'] && ( ! $old['door'] || $old['door_slug'] !== $now['door_slug'] ) ) {
 			$told = DoctorX_Hardening_Door::tell_owner( $now['door_slug'] );
 			/* translators: %s: the new sign-in address */
 			$said[] = sprintf( __( 'The sign-in page now answers at %s. Bookmark it.', 'doctorx-hardening' ), home_url( '/' . $now['door_slug'] . '/' ) ) . ' ' . ( $told ? __( 'The address was sent to the site\'s administration email address too.', 'doctorx-hardening' ) : __( 'It could NOT be emailed to the administration address: write it down now.', 'doctorx-hardening' ) );
 			$warn   = $warn || ! $told;
 		}
-		if ( ! $now['probe_ban'] && $old['probe_ban'] ) {
-			delete_option( DoctorX_Hardening_Probe_Ban::HITS );
-		}
+		DoctorX_Hardening_Guard::saved( $old, $now );
 		array_unshift( $said, __( 'Saved.', 'doctorx-hardening' ) );
 		self::back( implode( ' ', $said ), $warn ? 'warning' : 'success' );
+	}
+
+	/** The owner pressed "Update Cloudflare's list": the only time Cloudflare's lists are fetched (0.13.0). */
+	public static function do_cf_ranges() {
+		self::guard( 'cf_ranges' );
+		$got = DoctorX_Hardening_Guard::update_cf_ranges();
+		/* translators: %d: number of address ranges */
+		self::back( is_wp_error( $got ) ? $got->get_error_message() : sprintf( __( 'Cloudflare\'s list was updated: %d address ranges.', 'doctorx-hardening' ), count( DoctorX_Hardening_Guard::cf_ranges() ) ), is_wp_error( $got ) ? 'warning' : 'success', 'drx-g-real-ip' );
 	}
 
 	public static function do_lift() {
@@ -331,9 +383,110 @@ final class DoctorX_Hardening_Guard_Admin {
 		self::back( sprintf( __( 'Cloudflare: %d changes made.', 'doctorx-hardening' ), $r['done'] ) . ( $r['failed'] ? ' ' . implode( '; ', $r['failed'] ) : '' ), $r['failed'] ? 'warning' : 'success', 'drx-bans' );
 	}
 
+	/** Keep the ticked zones and the follow box, then show the difference on each ticked zone. */
+	public static function do_cf_office() {
+		self::guard_reach( 'cf_office' );
+		$zones = DoctorX_Hardening_Cloudflare::zones();
+		if ( is_wp_error( $zones ) || ! $zones ) {
+			self::back( __( 'The token sees no zone.', 'doctorx-hardening' ), 'error', 'drx-cf-office' );
+		}
+		$ticked = array_values( array_intersect( $zones, array_map( 'sanitize_text_field', (array) self::post( 'office_zones', array() ) ) ) );
+		DoctorX_Hardening_Cloudflare::set_office( $ticked, '' !== (string) self::post( 'office_follow' ) );
+		DoctorX_Hardening_Cloudflare::first_read();
+		DoctorX_Hardening_Hold::drop_for( get_current_user_id(), 'cf_office' );
+		if ( ! $ticked ) {
+			self::back( __( 'Saved. No zone is ticked, so nothing is sent to Cloudflare.', 'doctorx-hardening' ), 'success', 'drx-cf-office' );
+		}
+		$p = DoctorX_Hardening_Cloudflare::office_preview( $ticked );
+		DoctorX_Hardening_Hold::put_for( get_current_user_id(), 'cf_office', array( 'zones' => $ticked, 'preview' => $p ), 15 * MINUTE_IN_SECONDS );
+		self::back( __( 'Saved. Here is what Apply would change on each ticked zone. Nothing was changed yet.', 'doctorx-hardening' ), 'info', 'drx-cf-office' );
+	}
+
+	/** The difference that takes the old addresses of the trusted names out of the DoctorX rules (nothing is changed yet). */
+	public static function do_cf_stale() {
+		self::guard_reach( 'cf_stale' );
+		if ( ! DoctorX_Hardening_Cloudflare::stale() ) {
+			self::back( __( 'No DoctorX rule holds an old address now.', 'doctorx-hardening' ), 'success', 'drx-cf' );
+		}
+		$p = DoctorX_Hardening_Cloudflare::stale_preview();
+		DoctorX_Hardening_Hold::put_for( get_current_user_id(), 'cf_stale', array( 'preview' => $p ), 15 * MINUTE_IN_SECONDS );
+		self::back( __( 'Here is what Apply would change in the DoctorX rules. Nothing was changed yet.', 'doctorx-hardening' ), 'info', 'drx-cf-stale' );
+	}
+
+	/** Take the old addresses out of the DoctorX rules, as the preview showed it. */
+	public static function do_cf_stale_apply() {
+		self::guard_reach( 'cf_stale_apply' );
+		$kept = DoctorX_Hardening_Hold::get_for( get_current_user_id(), 'cf_stale' );
+		if ( ! is_array( $kept ) || empty( $kept['preview']['digest'] ) ) {
+			self::back( __( 'Press Preview first.', 'doctorx-hardening' ), 'error', 'drx-cf-stale' );
+		}
+		$r = DoctorX_Hardening_Cloudflare::stale_apply( (string) self::post( 'digest' ) );
+		if ( is_wp_error( $r ) ) {
+			DoctorX_Hardening_Hold::put_for( get_current_user_id(), 'cf_stale', array( 'preview' => DoctorX_Hardening_Cloudflare::stale_preview() ), 15 * MINUTE_IN_SECONDS );
+			self::back( $r->get_error_message(), 'error', 'drx-cf-stale' );
+		}
+		DoctorX_Hardening_Hold::drop_for( get_current_user_id(), 'cf_stale' );
+		$zones = DoctorX_Hardening_Cloudflare::zones();
+		$names = is_wp_error( $zones ) ? array() : array_flip( $zones );
+		$done  = array();
+		foreach ( $r['done'] as $zid => $titles ) {
+			$done[] = ( $names[ $zid ] ?? $zid ) . ' (' . implode( ' + ', $titles ) . ')';
+		}
+		$failed = array();
+		foreach ( $r['failed'] as $zid => $why ) {
+			$failed[] = ( $names[ $zid ] ?? $zid ) . ': ' . $why;
+		}
+		$msg = __( 'Nothing needed changing.', 'doctorx-hardening' );
+		if ( $done ) {
+			/* translators: %s: zone names */
+			$msg = sprintf( __( 'Applied on: %s.', 'doctorx-hardening' ), implode( ', ', $done ) );
+		}
+		if ( $failed ) {
+			$msg .= ' ' . sprintf( /* translators: %s: zone names and Cloudflare's answers */ __( 'Not applied: %s. "Undo" on a zone takes back what was applied there.', 'doctorx-hardening' ), implode( ', ', $failed ) );
+		}
+		self::back( $msg, $failed ? 'warning' : 'success', 'drx-cf' );
+	}
+
+	/** Apply the trusted-address rule on the ticked zones, as the preview showed it. */
+	public static function do_cf_office_apply() {
+		self::guard_reach( 'cf_office_apply' );
+		$kept = DoctorX_Hardening_Hold::get_for( get_current_user_id(), 'cf_office' );
+		if ( ! is_array( $kept ) || empty( $kept['preview']['digest'] ) ) {
+			self::back( __( 'Press "Save and preview" first.', 'doctorx-hardening' ), 'error', 'drx-cf-office' );
+		}
+		$r = DoctorX_Hardening_Cloudflare::office_apply( (array) $kept['zones'], (string) self::post( 'digest' ) );
+		if ( is_wp_error( $r ) ) {
+			$ticked = DoctorX_Hardening_Cloudflare::office_zones(); // The new preview shows the zones ticked now.
+			$p      = DoctorX_Hardening_Cloudflare::office_preview( $ticked );
+			DoctorX_Hardening_Hold::put_for( get_current_user_id(), 'cf_office', array( 'zones' => $ticked, 'preview' => $p ), 15 * MINUTE_IN_SECONDS );
+			self::back( $r->get_error_message(), 'error', 'drx-cf-office' );
+		}
+		DoctorX_Hardening_Hold::drop_for( get_current_user_id(), 'cf_office' );
+		$zones = DoctorX_Hardening_Cloudflare::zones();
+		$names = is_wp_error( $zones ) ? array() : array_flip( $zones );
+		$done  = array();
+		foreach ( $r['done'] as $zid => $what ) {
+			$done[] = ( $names[ $zid ] ?? $zid ) . ' (' . $what . ')';
+		}
+		$failed = array();
+		foreach ( $r['failed'] as $zid => $why ) {
+			$failed[] = ( $names[ $zid ] ?? $zid ) . ': ' . $why;
+		}
+		$msg = __( 'Nothing needed changing.', 'doctorx-hardening' );
+		if ( $done ) {
+			/* translators: %s: zone names */
+			$msg = sprintf( __( 'Applied on: %s.', 'doctorx-hardening' ), implode( ', ', $done ) );
+		}
+		if ( $failed ) {
+			$msg .= ' ' . sprintf( /* translators: %s: zone names and Cloudflare's answers */ __( 'Not applied: %s. "Undo" on a zone takes back what was applied there.', 'doctorx-hardening' ), implode( '; ', $failed ) );
+		}
+		self::back( $msg, $failed ? 'warning' : 'success', 'drx-cf-office' );
+	}
+
 	/** Download one of the generated files. */
 	public static function do_rules_dl() {
 		self::guard( 'rules_dl' );
+		DoctorX_Hardening_Trusted_Names::lines_copied(); // The addresses of trusted names in these lines are noted (nothing without a name).
 		$pick  = array_intersect( array_map( 'sanitize_key', (array) self::post( 'pieces', array() ) ), array_keys( DoctorX_Hardening_Server_Rules::pieces() ) );
 		$which = sanitize_file_name( (string) self::post( 'file' ) );
 		$ng    = DoctorX_Hardening_Server_Rules::nginx( $pick );
@@ -351,6 +504,13 @@ final class DoctorX_Hardening_Guard_Admin {
 		header( 'Content-Disposition: attachment; filename="' . $which . '"' );
 		echo $all[ $which ]; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a text file for download.
 		exit;
+	}
+
+	/** The new server lines are in place: the note that they need copying again goes. */
+	public static function do_lines_done() {
+		self::guard_reach( 'lines_done' );
+		DoctorX_Hardening_Trusted_Names::lines_copied();
+		self::back( __( 'Noted: the server lines hold the new addresses.', 'doctorx-hardening' ), 'success', 'drx-rules' );
 	}
 
 	/* ------------------------------------------------------------------ the screen */
@@ -404,14 +564,18 @@ final class DoctorX_Hardening_Guard_Admin {
 		}
 		echo '</td></tr><tr><th scope="row"><label for="drx-g-trusted">' . esc_html__( 'Trusted addresses', 'doctorx-hardening' ) . '</label></th><td>';
 		echo '<textarea id="drx-g-trusted" name="trusted" rows="3" class="code" placeholder="203.0.113.7&#10;198.51.100.0/24">' . esc_textarea( (string) $s['trusted'] ) . '</textarea>';
-		echo '<p class="description">' . esc_html__( 'Not paused and not banned: your office, your home, your own tools. One address or range per line. The server itself and private networks are not paused either.', 'doctorx-hardening' ) . '</p></td></tr>';
+		echo '<p class="description">' . esc_html__( 'Not paused and not banned: your office, your home, your own tools. One address or range per line. The server itself and private networks are not paused either.', 'doctorx-hardening' ) . '</p>';
+		self::names_lines();
+		echo '</td></tr>';
 		echo '<tr><th scope="row"><label for="drx-g-proxy_header">' . esc_html__( 'Behind a proxy', 'doctorx-hardening' ) . '</label></th><td><select id="drx-g-proxy_header" name="proxy_header">';
 		foreach ( array( '' => __( 'No: the address the server sees is the visitor\'s', 'doctorx-hardening' ), 'HTTP_CF_CONNECTING_IP' => 'Cloudflare (CF-Connecting-IP)', 'HTTP_X_FORWARDED_FOR' => 'X-Forwarded-For', 'HTTP_X_REAL_IP' => 'X-Real-IP', 'HTTP_TRUE_CLIENT_IP' => 'True-Client-IP' ) as $v => $l ) {
 			echo '<option value="' . esc_attr( $v ) . '" ' . selected( $s['proxy_header'], $v, false ) . '>' . esc_html( $l ) . '</option>';
 		}
 		echo '</select><p><label for="drx-g-proxies">' . esc_html__( 'The proxy\'s own addresses (the header is believed only from these):', 'doctorx-hardening' ) . '</label><br><textarea id="drx-g-proxies" name="proxies" rows="3" class="code">' . esc_textarea( (string) $s['proxies'] ) . '</textarea></p>';
 		echo '<p class="description">' . esc_html__( 'Leave "No" when your web server already passes on the visitor\'s real address (most hosts with Cloudflare do). If every visitor shows the same address above, it does not.', 'doctorx-hardening' ) . '</p>';
-		echo '<p class="description">' . esc_html__( 'The other DoctorX plugins on this site follow this choice too when they tell one visitor from another (limits, consent records, sign-in records). Like the sign-in guard, they believe the header only from the proxy addresses listed here. With no address listed, they keep their own choice on Settings > General.', 'doctorx-hardening' ) . '</p></td></tr></table>';
+		echo '<p class="description">' . esc_html__( 'The other DoctorX plugins on this site follow this choice too when they tell one visitor from another (limits, consent records, sign-in records). Like the sign-in guard, they believe the header only from the proxy addresses listed here. With no address listed, they keep their own choice on Settings > General.', 'doctorx-hardening' ) . '</p>';
+		self::real_ip_part( $s );
+		echo '</td></tr></table>';
 		echo '<div class="drx-g-way" id="drx-g-way-lockout"><p><strong>' . esc_html__( 'If you ever shut yourself out:', 'doctorx-hardening' ) . '</strong> ' . esc_html__( 'wait for the pause to end, sign in from another network (a phone without Wi-Fi), or have your web host add this line to wp-config.php, above "That\'s all, stop editing":', 'doctorx-hardening' ) . '<br><code>define( \'DOCTORX_HARDENING_NO_LOCKOUT\', true );</code><br>' . esc_html__( 'or run on the server:', 'doctorx-hardening' ) . ' <code>wp doctorx-hardening unlock --all</code></p></div>';
 
 		echo '<h2 id="drx-doors">' . esc_html__( 'Messages and small doors', 'doctorx-hardening' ) . '</h2><table class="form-table" role="presentation"><tr><th scope="row">' . esc_html__( 'Sign-in page', 'doctorx-hardening' ) . '</th><td>';
@@ -466,6 +630,11 @@ final class DoctorX_Hardening_Guard_Admin {
 		echo '</td></tr></table>';
 		submit_button( __( 'Save these settings', 'doctorx-hardening' ) );
 		echo '</form>';
+		// The Update button above belongs to this form (its own nonce): pressing Enter in the settings never fetches.
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" id="drx-g-cf-form"><input type="hidden" name="action" value="drxh_guard_cf_ranges">';
+		wp_nonce_field( 'drxh_guard_cf_ranges', '_wpnonce', true );
+		echo '</form>';
+		DoctorX_Hardening_Down_Page::section();
 
 		self::paused_list();
 		self::bans_list();
@@ -473,6 +642,48 @@ final class DoctorX_Hardening_Guard_Admin {
 		self::rules_section();
 		DoctorX_Hardening_Self_Check::section();
 		echo '</div>';
+	}
+
+	/**
+	 * The visitor's own address behind the proxies the owner names (0.13.0, Feature Map row x.051), and the check of
+	 * what this site sees for the person looking at the screen.
+	 *
+	 * @param array $s The guard's settings.
+	 */
+	private static function real_ip_part( array $s ) {
+		echo '<div id="drx-g-real-ip" style="margin-top:12px">';
+		self::check( 'real_ip', $s['real_ip'], __( 'Use the visitor\'s own address everywhere in Hardening', 'doctorx-hardening' ), __( 'The activity record then keeps the visitor\'s address behind your proxies (the proxy\'s address stays with each event\'s details), and every DoctorX plugin on this site counts visitors by the same address as the sign-in guard. A request from any other address that sends a forwarded header is not believed.', 'doctorx-hardening' ) );
+		self::check( 'proxy_cf', $s['proxy_cf'], __( 'Cloudflare\'s published addresses are my proxies too', 'doctorx-hardening' ), __( 'A request from one of them names its visitor in CF-Connecting-IP, which Cloudflare writes itself. Only with the box above ticked.', 'doctorx-hardening' ) );
+		$at = DoctorX_Hardening_Guard::cf_ranges_at();
+		echo '<p id="drx-g-cf-list">' . esc_html(
+			$at
+				/* translators: 1: number of address ranges, 2: a date and time */
+				? sprintf( __( 'Cloudflare\'s list: %1$d address ranges, fetched %2$s.', 'doctorx-hardening' ), count( DoctorX_Hardening_Guard::cf_ranges() ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $at ) )
+				/* translators: %d: number of address ranges */
+				: sprintf( __( 'Cloudflare\'s list: %d address ranges, the list that came with the plugin.', 'doctorx-hardening' ), count( DoctorX_Hardening_Guard::cf_ranges() ) )
+		) . ' <button type="submit" class="button" form="drx-g-cf-form" id="drx-g-cf-update">' . esc_html__( 'Update Cloudflare\'s list', 'doctorx-hardening' ) . '</button></p>';
+		echo '<p class="description">' . esc_html__( 'The list is fetched from Cloudflare (api.cloudflare.com) only when you press the button.', 'doctorx-hardening' ) . '</p>';
+		// The check: what this request looks like to the site (read only, to show it).
+		$remote = isset( $_SERVER['REMOTE_ADDR'] ) ? DoctorX_Hardening_Guard::plain( sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) ) : ''; // Shown as an address only.
+		$sent   = array();
+		foreach ( array( 'HTTP_CF_CONNECTING_IP' => 'CF-Connecting-IP', 'HTTP_X_FORWARDED_FOR' => 'X-Forwarded-For', 'HTTP_X_REAL_IP' => 'X-Real-IP', 'HTTP_TRUE_CLIENT_IP' => 'True-Client-IP' ) as $key => $label ) {
+			if ( isset( $_SERVER[ $key ] ) && is_string( $_SERVER[ $key ] ) && '' !== $_SERVER[ $key ] ) {
+				$sent[] = $label . ': ' . mb_substr( sanitize_text_field( wp_unslash( $_SERVER[ $key ] ) ), 0, 200 ); // Shown, escaped, only.
+			}
+		}
+		$me = DoctorX_Hardening_Guard::ip();
+		echo '<table class="widefat striped" id="drx-g-seen" style="max-width:760px"><caption class="screen-reader-text">' . esc_html__( 'What this site sees for you now', 'doctorx-hardening' ) . '</caption><tbody>';
+		echo '<tr><th scope="row">' . esc_html__( 'The request came from', 'doctorx-hardening' ) . '</th><td><code>' . esc_html( '' !== $remote ? $remote : __( 'unknown', 'doctorx-hardening' ) ) . '</code></td></tr>';
+		echo '<tr><th scope="row">' . esc_html__( 'Forwarded headers it sent', 'doctorx-hardening' ) . '</th><td>' . ( $sent ? '<code>' . implode( '</code><br><code>', array_map( 'esc_html', $sent ) ) . '</code>' : esc_html__( 'none', 'doctorx-hardening' ) ) . '</td></tr>';
+		echo '<tr><th scope="row">' . esc_html__( 'Your address for Hardening', 'doctorx-hardening' ) . '</th><td><strong id="drx-g-seen-ip">' . esc_html( '' !== $me ? $me : __( 'unknown', 'doctorx-hardening' ) ) . '</strong> ';
+		if ( '' !== $me && $me !== $remote ) {
+			echo esc_html__( '(from the forwarded header: the request came from a proxy you named)', 'doctorx-hardening' );
+		} elseif ( $sent ) {
+			echo esc_html__( '(the forwarded headers were not believed: the request did not come from a proxy you named)', 'doctorx-hardening' );
+		} else {
+			echo esc_html__( '(the address the request came from)', 'doctorx-hardening' );
+		}
+		echo '</td></tr></tbody></table></div>';
 	}
 
 	private static function lift_button( $action, $ip, $label ) {
@@ -521,6 +732,184 @@ final class DoctorX_Hardening_Guard_Admin {
 			echo '<p><label><input type="checkbox" name="apply" value="1"> ' . esc_html__( 'Send them now', 'doctorx-hardening' ) . '</label> <button class="button">' . esc_html__( 'Send the ban list to Cloudflare (preview first)', 'doctorx-hardening' ) . '</button></p>';
 			echo '<p class="description">' . esc_html__( 'Each banned address gets a managed challenge at Cloudflare for this site\'s zone (a person passes it with a click). Addresses whose ban ended are taken away again. Without the tick you only see what would change.', 'doctorx-hardening' ) . '</p></form>';
 		}
+	}
+
+	/** The dynamic address line of each host name on the trusted list (nothing when there is none). */
+	private static function names_lines() {
+		$names = DoctorX_Hardening_Trusted_Names::names();
+		if ( ! $names ) {
+			return;
+		}
+		echo '<ul id="drx-g-names" class="drx-g-names">';
+		foreach ( $names as $name ) {
+			echo '<li>' . esc_html( DoctorX_Hardening_Trusted_Names::words( $name ) ) . '</li>';
+		}
+		echo '</ul><p class="description">' . esc_html__( 'A host name (for example a changing address for your home) is looked up every 15 minutes, and only the address it points to now is trusted: one IPv4 and one IPv6 address at most. A lookup that finds a private address, a reserved address, an address many people share or more than one address of a kind keeps the last good address. When the name has no address of a kind any more, that address is kept until the next lookup and then no longer trusted. When lookups fail, the last good address is trusted for a day at most.', 'doctorx-hardening' ) . '</p>';
+	}
+
+	/**
+	 * The DoctorX rules that still let an old address of a trusted name through (nothing when there is none), with
+	 * Preview and Apply.
+	 *
+	 * @param array $zones The zones the token sees (name => id).
+	 */
+	private static function stale_section( array $zones ) {
+		$rows = DoctorX_Hardening_Cloudflare::stale();
+		if ( ! $rows ) {
+			return;
+		}
+		$names = array_flip( $zones );
+		$reach = self::may_reach();
+		echo '<h3 id="drx-cf-stale">' . esc_html__( 'DoctorX rules that still hold an old address', 'doctorx-hardening' ) . '</h3>';
+		echo '<p class="description" style="max-width:760px">' . esc_html__( 'A trusted host name moved to another address or lost one, and these DoctorX rules at Cloudflare still leave the old address out of their block, challenge or rate limit (as DoctorX last read or wrote them). Someone else can have that address now. Apply changes only that address in each rule. With the follow box below ticked, this happens by itself.', 'doctorx-hardening' ) . '</p><ul id="drx-cf-stale-list" class="drx-g-names">';
+		foreach ( $rows as $row ) {
+			$now = '' === $row['new']
+				/* translators: 1: zone name, 2: rule title, 3: old address, 4: host name */
+				? sprintf( __( '%1$s, %2$s: %3$s (%4$s no longer has an address of that kind)', 'doctorx-hardening' ), $names[ $row['zone'] ] ?? $row['zone'], $row['title'], $row['old'], $row['name'] )
+				/* translators: 1: zone name, 2: rule title, 3: old address, 4: host name, 5: new address */
+				: sprintf( __( '%1$s, %2$s: %3$s (%4$s points to %5$s now)', 'doctorx-hardening' ), $names[ $row['zone'] ] ?? $row['zone'], $row['title'], $row['old'], $row['name'], $row['new'] );
+			echo '<li>' . esc_html( $now ) . '</li>';
+		}
+		echo '</ul>';
+		if ( ! $reach ) {
+			echo '<p>' . esc_html__( 'On a network only a network administrator changes these.', 'doctorx-hardening' ) . '</p>';
+			return;
+		}
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="drxh_guard_cf_stale">';
+		wp_nonce_field( 'drxh_guard_cf_stale' );
+		echo '<p><button class="button">' . esc_html__( 'Preview', 'doctorx-hardening' ) . '</button></p></form>';
+		$kept = DoctorX_Hardening_Hold::get_for( get_current_user_id(), 'cf_stale' );
+		if ( ! is_array( $kept ) || empty( $kept['preview']['zones'] ) ) {
+			return;
+		}
+		$plans = false;
+		echo '<div id="drx-cf-stale-preview">';
+		foreach ( $kept['preview']['zones'] as $zid => $z ) {
+			echo '<h4>' . esc_html( $names[ $zid ] ?? $zid ) . '</h4><ul class="drx-g-names">';
+			if ( '' !== (string) $z['error'] ) {
+				/* translators: %s: Cloudflare's answer */
+				echo '<li>' . esc_html( sprintf( __( 'Cloudflare could not be read: %s', 'doctorx-hardening' ), $z['error'] ) ) . '</li>';
+			}
+			foreach ( (array) $z['items'] as $it ) {
+				$plans = true;
+				$what  = null === $it['rule']
+					? __( 'would take it away: it would hold no address', 'doctorx-hardening' )
+					/* translators: 1: the addresses the rule holds now, 2: the addresses it would hold */
+					: sprintf( __( 'would change %1$s to %2$s', 'doctorx-hardening' ), $it['from'] ? implode( ' ', $it['from'] ) : '-', $it['to'] ? implode( ' ', $it['to'] ) : '-' );
+				echo '<li>' . esc_html( $it['title'] . ': ' . $what ) . '</li>';
+			}
+			foreach ( (array) $z['alone'] as $t ) {
+				echo '<li>' . esc_html( $t . ': ' . __( 'left alone: changed in the dashboard since DoctorX wrote it', 'doctorx-hardening' ) ) . '</li>';
+			}
+			if ( ! $z['items'] && ! $z['alone'] && '' === (string) $z['error'] ) {
+				echo '<li>' . esc_html__( 'Nothing to change: the rules no longer hold the old address.', 'doctorx-hardening' ) . '</li>';
+			}
+			echo '</ul>';
+		}
+		if ( $plans ) {
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="drxh_guard_cf_stale_apply"><input type="hidden" name="digest" value="' . esc_attr( (string) $kept['preview']['digest'] ) . '">';
+			wp_nonce_field( 'drxh_guard_cf_stale_apply' );
+			echo '<p><button class="button button-primary" id="drx-cf-stale-apply">' . esc_html__( 'Apply this at Cloudflare', 'doctorx-hardening' ) . '</button> <span class="description">' . esc_html__( 'What this changes on each zone is kept first, for that zone\'s Undo.', 'doctorx-hardening' ) . '</span></p></form>';
+		}
+		echo '</div>';
+	}
+
+	/** Trusted addresses on every zone: the ticks, the follow box, the preview per zone and Apply. */
+	private static function office_section( array $zones ) {
+		$site   = DoctorX_Hardening_Cloudflare::site_zone();
+		$ticked = DoctorX_Hardening_Cloudflare::office_zones();
+		$addrs  = DoctorX_Hardening_Cloudflare::office_set();
+		$reach  = self::may_reach();
+		echo '<h3 id="drx-cf-office">' . esc_html__( 'Trusted addresses on every zone', 'doctorx-hardening' ) . '</h3>';
+		echo '<p class="description" style="max-width:760px">' . esc_html__( 'Tick the zones where your trusted addresses should get through. Each ticked zone gets one DoctorX rule, put first, that lets those addresses past its other custom rules, its rate limits and its managed rules. You see the difference for each zone first, and nothing changes at Cloudflare until you press Apply. Zones you do not tick are not read or changed.', 'doctorx-hardening' ) . '</p>';
+		/* translators: %s: addresses */
+		echo '<p id="drx-cf-office-addrs">' . esc_html( $addrs ? sprintf( __( 'Trusted addresses that would be sent: %s', 'doctorx-hardening' ), implode( ', ', $addrs ) ) : __( 'The trusted list has no address yet: add one under "Trusted addresses" above.', 'doctorx-hardening' ) ) . '</p>';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="drxh_guard_cf_office">';
+		wp_nonce_field( 'drxh_guard_cf_office' );
+		echo '<fieldset id="drx-cf-office-zones" class="drx-g-zones"><legend class="screen-reader-text">' . esc_html__( 'Zones', 'doctorx-hardening' ) . '</legend>';
+		foreach ( $zones as $name => $id ) {
+			$fid = 'drx-cf-office-' . $id;
+			echo '<label for="' . esc_attr( $fid ) . '"><input type="checkbox" id="' . esc_attr( $fid ) . '" name="office_zones[]" value="' . esc_attr( $id ) . '" ' . checked( in_array( $id, $ticked, true ), true, false ) . disabled( $reach, false, false ) . '> ' . esc_html( $name ) . ( $id === $site ? ' ' . esc_html__( '(this site)', 'doctorx-hardening' ) : '' ) . '</label><br>';
+		}
+		echo '</fieldset>';
+		echo '<p><label for="drx-cf-office-follow"><input type="checkbox" id="drx-cf-office-follow" name="office_follow" value="1" ' . checked( DoctorX_Hardening_Cloudflare::follows(), true, false ) . disabled( $reach, false, false ) . '> ' . esc_html__( 'When a trusted host name points to a new address, change it in the DoctorX rules on the ticked zones by itself', 'doctorx-hardening' ) . '</label></p>';
+		echo '<p class="description" style="max-width:760px">' . esc_html__( 'Off until you tick it. Only that one address changes, in the DoctorX trusted-address rule and in the trusted addresses that the other DoctorX rules (block, challenge, probe paths, rate limit) leave out. This happens on the ticked zones, and on this site\'s own zone when DoctorX rules are applied there. The rest of each rule and every other rule stay as they are, and a rule you changed in the dashboard is left alone and noted. All these changes share one Undo point per zone. Each change is written to the activity record and shown above.', 'doctorx-hardening' ) . ' ' . esc_html__( 'Whoever controls the name\'s DNS can point it to another single address or take its address away. That changes only this one entry: a name gives no range, no private address and no address many people share.', 'doctorx-hardening' ) . '</p>';
+		$refusals = DoctorX_Hardening_Cloudflare::refusals();
+		if ( $refusals ) {
+			$flip = array_flip( $zones );
+			echo '<ul id="drx-cf-office-refused" class="drx-g-names">';
+			foreach ( $refusals as $row ) {
+				$zone = $flip[ $row['zone'] ] ?? $row['zone'];
+				$when = DoctorX_Hardening_Two_Step::when_words( $row['next'] );
+				$text = 'rate' === $row['kind']
+					/* translators: 1: zone name, 2: HTTP status, 3: a time */
+					? sprintf( __( '%1$s: Cloudflare did not let the token read the rate limiting rules (HTTP %2$d). For that zone the token needs the permission Zone → Zone WAF → Edit. DoctorX asks again by itself at %3$s, and at once when you save the token or the ticks or press Preview.', 'doctorx-hardening' ), $zone, $row['code'], $when )
+					/* translators: 1: zone name, 2: HTTP status, 3: a time */
+					: sprintf( __( '%1$s: Cloudflare did not let the token read the custom rules (HTTP %2$d). For that zone the token needs the permission Zone → Zone WAF → Edit. DoctorX asks again by itself at %3$s, and at once when you save the token or the ticks or press Preview.', 'doctorx-hardening' ), $zone, $row['code'], $when );
+				echo '<li>' . esc_html( $text ) . '</li>';
+			}
+			echo '</ul>';
+		}
+		$unread = DoctorX_Hardening_Cloudflare::unread_zones();
+		if ( $unread ) {
+			$flip = array_flip( $zones );
+			$list = array();
+			foreach ( $unread as $zid ) {
+				$list[] = $flip[ $zid ] ?? $zid;
+			}
+			/* translators: %s: zone names */
+			echo '<p id="drx-cf-office-unread">' . esc_html( sprintf( __( 'Not read yet: %s. DoctorX reads each of these zones once, when this screen is opened, at Save, or with the follow box ticked at the next lookup of the trusted names. Until then a followed address does not change the DoctorX rules there that it has no record of, and they are not in the list of rules that still hold an old address.', 'doctorx-hardening' ), implode( ', ', $list ) ) ) . '</p>';
+		}
+		$differs = DoctorX_Hardening_Cloudflare::differs();
+		if ( $differs ) {
+			$flip = array_flip( $zones );
+			echo '<p>' . esc_html__( 'These DoctorX rules were not as DoctorX would write them when their zone was first read (changed in the dashboard, or applied with other settings). A followed address does not change them. Apply the DoctorX rules on that zone again to have them followed.', 'doctorx-hardening' ) . '</p><ul id="drx-cf-office-differs" class="drx-g-names">';
+			foreach ( $differs as $row ) {
+				echo '<li>' . esc_html( ( $flip[ $row['zone'] ] ?? $row['zone'] ) . ', ' . $row['title'] ) . '</li>';
+			}
+			echo '</ul>';
+		}
+		if ( $reach ) {
+			echo '<p><button class="button button-primary">' . esc_html__( 'Save and preview', 'doctorx-hardening' ) . '</button></p>';
+		} else {
+			echo '<p>' . esc_html__( 'On a network only a network administrator changes these.', 'doctorx-hardening' ) . '</p>';
+		}
+		echo '</form>';
+		$kept = $reach ? DoctorX_Hardening_Hold::get_for( get_current_user_id(), 'cf_office' ) : null;
+		if ( ! is_array( $kept ) || empty( $kept['preview']['zones'] ) ) {
+			return;
+		}
+		$words = array(
+			'add'     => __( 'would add (first in the zone)', 'doctorx-hardening' ),
+			'replace' => __( 'would replace (it differs)', 'doctorx-hardening' ),
+			'same'    => __( 'already there, unchanged', 'doctorx-hardening' ),
+			'none'    => __( 'nothing to send: the trusted list has no address', 'doctorx-hardening' ),
+			'remove'  => __( 'would take it away: the trusted list has no address left', 'doctorx-hardening' ),
+		);
+		$names = array_flip( $zones );
+		$plans = false;
+		echo '<div id="drx-cf-office-preview">';
+		foreach ( $kept['preview']['zones'] as $zid => $z ) {
+			echo '<h4>' . esc_html( $names[ $zid ] ?? $zid ) . '</h4><table class="widefat striped drx-g-diff"><tbody>';
+			if ( '' !== (string) $z['error'] ) {
+				/* translators: %s: Cloudflare's answer */
+				echo '<tr><td colspan="2">' . esc_html( sprintf( __( 'Cloudflare could not be read: %s', 'doctorx-hardening' ), $z['error'] ) ) . '</td></tr>';
+			}
+			foreach ( (array) $z['lines'] as $l ) {
+				echo '<tr><td>' . esc_html( $words[ $l[0] ] ?? $l[0] ) . '</td><td>' . esc_html( $l[1] ) . '</td></tr>';
+			}
+			echo '</tbody></table>';
+			if ( $z['plan'] ) {
+				$plans = true;
+				echo '<details><summary>' . esc_html__( 'The rule as it would be sent', 'doctorx-hardening' ) . '</summary><textarea class="code" rows="6" readonly>' . esc_textarea( (string) wp_json_encode( $z['plan']['rule'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) ) . '</textarea></details>';
+			}
+		}
+		if ( $plans ) {
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="drxh_guard_cf_office_apply"><input type="hidden" name="digest" value="' . esc_attr( (string) $kept['preview']['digest'] ) . '">';
+			wp_nonce_field( 'drxh_guard_cf_office_apply' );
+			echo '<p><button class="button button-primary" id="drx-cf-office-apply">' . esc_html__( 'Apply this at Cloudflare', 'doctorx-hardening' ) . '</button> <span class="description">' . esc_html__( 'What this changes on each zone is kept first, for that zone\'s Undo.', 'doctorx-hardening' ) . '</span></p></form>';
+		}
+		echo '</div>';
 	}
 
 	private static function cloudflare_section() {
@@ -586,6 +975,11 @@ final class DoctorX_Hardening_Guard_Admin {
 			/* translators: 1: zone name, 2: what happened, 3: when */
 			echo '<p>' . esc_html( sprintf( __( '%1$s: the DoctorX rules as they were %2$s (%3$s) are kept. Undo takes back only those. Rules added in the dashboard since stay.', 'doctorx-hardening' ), $name, $u['what'], DoctorX_Hardening_Two_Step::when_words( (int) $u['at'] ) ) ) . ' <button class="button">' . esc_html__( 'Undo', 'doctorx-hardening' ) . '</button></p></form>';
 		}
+		if ( self::may_reach() ) {
+			DoctorX_Hardening_Cloudflare::first_read(); // The ticked zones not read yet, once, before the list below.
+		}
+		self::stale_section( $zones );
+		self::office_section( $zones );
 		if ( count( $zones ) > 1 ) {
 			echo '<h3 id="drx-cf-copy">' . esc_html__( 'Copy the DoctorX rules to another zone', 'doctorx-hardening' ) . '</h3><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="drxh_guard_cf_copy">';
 			wp_nonce_field( 'drxh_guard_cf_copy' );
@@ -598,8 +992,34 @@ final class DoctorX_Hardening_Guard_Admin {
 				echo '<option value="' . esc_attr( $id ) . '">' . esc_html( $name ) . '</option>';
 			}
 			echo '</select> <label><input type="checkbox" name="apply" value="1"> ' . esc_html__( 'Copy them now', 'doctorx-hardening' ) . '</label> <button class="button">' . esc_html__( 'Copy (preview first)', 'doctorx-hardening' ) . '</button></p>';
-			echo '<p class="description">' . esc_html__( 'The second zone gets the DoctorX rules it does not have yet, word for word (their host names too: preview the second zone afterwards to fit them to its own). Nothing of that zone is changed or taken away.', 'doctorx-hardening' ) . '</p></form>';
+			echo '<p class="description">' . esc_html__( 'The second zone gets the DoctorX rules it does not have yet, word for word (their host names too: preview the second zone afterwards to fit them to its own). Nothing of that zone is changed or taken away.', 'doctorx-hardening' ) . ' ' . esc_html__( 'The rule for your trusted addresses is not copied: tick the zone under "Trusted addresses on every zone" for it.', 'doctorx-hardening' ) . '</p></form>';
 		}
+	}
+
+	/** When a trusted name's address changed after the server lines were shown or copied: say so, and offer to mark them copied. */
+	private static function lines_note() {
+		$due = DoctorX_Hardening_Trusted_Names::lines_due();
+		DoctorX_Hardening_Trusted_Names::lines_shown();
+		if ( ! $due ) {
+			return;
+		}
+		echo '<div id="drx-rules-again" class="notice notice-warning inline"><p><strong>' . esc_html__( 'The server lines need copying again.', 'doctorx-hardening' ) . '</strong> ';
+		foreach ( $due as $d ) {
+			if ( '' === $d['new'] ) {
+				/* translators: 1: host name, 2: internet address */
+				echo esc_html( sprintf( __( '%1$s no longer makes %2$s trusted, and the lines you last saw or copied still hold it.', 'doctorx-hardening' ), $d['name'], $d['old'] ) ) . ' ';
+				continue;
+			}
+			/* translators: 1: host name, 2: new address, 3: old address */
+			echo esc_html( sprintf( __( '%1$s now points to %2$s, and the lines you last saw or copied hold %3$s.', 'doctorx-hardening' ), $d['name'], $d['new'], $d['old'] ) ) . ' ';
+		}
+		echo esc_html__( 'The web server reads only the lines it has, so it does not know of the change yet. The new lines are below: copy them (or download them) and give them to your web host again.', 'doctorx-hardening' ) . '</p>';
+		if ( self::may_reach() ) {
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="drxh_guard_lines_done">';
+			wp_nonce_field( 'drxh_guard_lines_done' );
+			echo '<p><button class="button">' . esc_html__( 'The new lines are in place', 'doctorx-hardening' ) . '</button></p></form>';
+		}
+		echo '</div>';
 	}
 
 	private static function rules_section() {
@@ -610,6 +1030,7 @@ final class DoctorX_Hardening_Guard_Admin {
 		$pick = isset( $_GET['pieces'] ) ? array_intersect( array_map( 'sanitize_key', (array) wp_unslash( $_GET['pieces'] ) ), array_keys( $all ) ) : DoctorX_Hardening_Server_Rules::default_pieces();
 		echo '<h2 id="drx-rules">' . esc_html__( 'Lines for your web server', 'doctorx-hardening' ) . '</h2>';
 		echo '<p class="description" style="max-width:760px">' . esc_html__( 'WordPress cannot change the web server itself. Choose what you want, then copy the lines (or download them) and give them to your web host. Each piece says how to undo it. Nothing here turns away a search engine or an AI assistant.', 'doctorx-hardening' ) . '</p>';
+		self::lines_note();
 		echo '<form method="get" action="' . esc_url( admin_url( 'options-general.php' ) ) . '#drx-rules"><input type="hidden" name="page" value="' . esc_attr( DoctorX_Hardening_Admin::SLUG ) . '"><input type="hidden" name="tab" value="' . esc_attr( self::TAB ) . '"><fieldset><legend class="screen-reader-text">' . esc_html__( 'Pieces', 'doctorx-hardening' ) . '</legend>';
 		foreach ( $all as $k => $p ) {
 			echo '<p><label><input type="checkbox" name="pieces[]" value="' . esc_attr( $k ) . '" ' . checked( in_array( $k, $pick, true ), true, false ) . '> <strong>' . esc_html( $p[0] ) . '</strong></label><br><span class="description">' . esc_html( $p[1] ) . '</span></p>';

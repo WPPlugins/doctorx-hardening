@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: DoctorX Hardening 0.7.5\n"
+"Project-Id-Version: DoctorX Hardening 0.15.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/doctorx-hardening\n"
 "Last-Translator: DoctorX.ca\n"
 "Language-Team: DoctorX.ca\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-08T00:08:35+00:00\n"
+"POT-Creation-Date: 2026-11-15T10:45:38+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: doctorx-hardening\n"
@@ -39,18 +39,18 @@ msgstr ""
 msgid "https://www.doctorx.ca/"
 msgstr ""
 
-#: doctorx-hardening.php:73
+#: doctorx-hardening.php:87
 #: includes/class-doctorx-hardening-activity.php:236
 msgid "Settings"
 msgstr ""
 
 #. translators: %s: name of the person who deactivated the plugin
-#: doctorx-hardening.php:93
+#: doctorx-hardening.php:110
 #, php-format
 msgid "The plugin that provides it (DoctorX Hardening) was deactivated by %s."
 msgstr ""
 
-#: doctorx-hardening.php:94
+#: doctorx-hardening.php:111
 msgid "The plugin that provides it (DoctorX Hardening) was deactivated."
 msgstr ""
 
@@ -66,7 +66,7 @@ msgstr ""
 #: includes/class-doctorx-hardening-activity-tools.php:761
 #: includes/class-doctorx-hardening-activity-tools.php:853
 #: includes/class-doctorx-hardening-activity-tools.php:862
-#: includes/class-doctorx-hardening-activity.php:249
+#: includes/class-doctorx-hardening-activity.php:250
 msgid "Activity record"
 msgstr ""
 
@@ -102,6 +102,7 @@ msgstr ""
 #: includes/class-doctorx-hardening-activity-insights.php:391
 #: includes/class-doctorx-hardening-activity-more.php:381
 #: includes/class-doctorx-hardening-admin.php:391
+#: includes/class-doctorx-hardening-down-page.php:779
 msgid "You do not have permission to see this page."
 msgstr ""
 
@@ -115,8 +116,8 @@ msgstr ""
 #: includes/class-doctorx-hardening-activity-admin.php:575
 #: includes/class-doctorx-hardening-activity-insights.php:420
 #: includes/class-doctorx-hardening-activity-more.php:679
-#: includes/class-doctorx-hardening-guard-admin.php:432
-#: includes/class-doctorx-hardening-guard-admin.php:592
+#: includes/class-doctorx-hardening-guard-admin.php:596
+#: includes/class-doctorx-hardening-guard-admin.php:986
 msgid "From"
 msgstr ""
 
@@ -335,7 +336,14 @@ msgstr ""
 #: includes/class-doctorx-hardening-activity-tools.php:424
 #: includes/class-doctorx-hardening-admin.php:74
 #: includes/class-doctorx-hardening-admin.php:351
+#: includes/class-doctorx-hardening-csp-admin.php:25
+#: includes/class-doctorx-hardening-down-page.php:638
+#: includes/class-doctorx-hardening-down-page.php:657
+#: includes/class-doctorx-hardening-down-page.php:671
 #: includes/class-doctorx-hardening-guard-admin.php:58
+#: includes/class-doctorx-hardening-guard-admin.php:78
+#: includes/class-doctorx-hardening-media-trees.php:822
+#: includes/class-doctorx-hardening-places.php:774
 #: includes/class-doctorx-hardening-two-step.php:1450
 #: includes/class-doctorx-hardening-two-step.php:1571
 #: includes/class-doctorx-hardening-two-step.php:1576
@@ -668,7 +676,7 @@ msgid "Somebody made an administrator"
 msgstr ""
 
 #: includes/class-doctorx-hardening-activity-alerts.php:282
-#: includes/class-doctorx-hardening-activity.php:1381
+#: includes/class-doctorx-hardening-activity.php:1392
 msgid "Alert"
 msgstr ""
 
@@ -833,7 +841,7 @@ msgstr ""
 
 #: includes/class-doctorx-hardening-activity-extras.php:654
 #: includes/class-doctorx-hardening-activity-insights.php:280
-#: includes/class-doctorx-hardening-activity.php:266
+#: includes/class-doctorx-hardening-activity.php:267
 msgid "Notes"
 msgstr ""
 
@@ -964,13 +972,13 @@ msgstr ""
 msgid "The server closed the connection."
 msgstr ""
 
-#: includes/class-doctorx-hardening-activity-geo.php:409
+#: includes/class-doctorx-hardening-activity-geo.php:414
 #: includes/class-doctorx-hardening-activity-insights.php:470
 msgid "Where sign-ins came from"
 msgstr ""
 
 #. translators: 1: place, 2: sign-ins, 3: failed
-#: includes/class-doctorx-hardening-activity-geo.php:424
+#: includes/class-doctorx-hardening-activity-geo.php:429
 #, php-format
 msgid "%1$s: %2$d sign-ins, %3$d failed"
 msgstr ""
@@ -982,11 +990,13 @@ msgstr ""
 
 #: includes/class-doctorx-hardening-activity-insights.php:25
 #: includes/class-doctorx-hardening-activity-tools.php:557
+#: includes/class-doctorx-hardening-places.php:902
 msgid "Last 7 days"
 msgstr ""
 
 #: includes/class-doctorx-hardening-activity-insights.php:26
 #: includes/class-doctorx-hardening-activity-tools.php:557
+#: includes/class-doctorx-hardening-places.php:902
 msgid "Last 30 days"
 msgstr ""
 
@@ -1273,7 +1283,7 @@ msgid "Saved, except stealth mode: that list leaves out your own address, so the
 msgstr ""
 
 #: includes/class-doctorx-hardening-activity-more.php:178
-#: includes/class-doctorx-hardening-guard-admin.php:173
+#: includes/class-doctorx-hardening-guard-admin.php:217
 msgid "Saved."
 msgstr ""
 
@@ -1442,7 +1452,7 @@ msgid "None of them is installed here."
 msgstr ""
 
 #: includes/class-doctorx-hardening-activity-more.php:441
-#: includes/class-doctorx-hardening-activity.php:254
+#: includes/class-doctorx-hardening-activity.php:255
 msgid "Debug and monitor"
 msgstr ""
 
@@ -1597,6 +1607,7 @@ msgid "Forward every event (to the destinations below that are on)"
 msgstr ""
 
 #: includes/class-doctorx-hardening-activity-more.php:514
+#: includes/class-doctorx-hardening-places.php:875
 msgid "Save"
 msgstr ""
 
@@ -1657,6 +1668,7 @@ msgid "Token (optional)"
 msgstr ""
 
 #: includes/class-doctorx-hardening-activity-more.php:546
+#: includes/class-doctorx-hardening-down-page.php:746
 msgid "Site"
 msgstr ""
 
@@ -1966,6 +1978,7 @@ msgid "Network"
 msgstr ""
 
 #: includes/class-doctorx-hardening-activity-tools.php:501
+#: includes/class-doctorx-hardening-places.php:902
 msgid "City"
 msgstr ""
 
@@ -1974,6 +1987,7 @@ msgid "Region"
 msgstr ""
 
 #: includes/class-doctorx-hardening-activity-tools.php:501
+#: includes/class-doctorx-hardening-places.php:902
 msgid "Country"
 msgstr ""
 
@@ -2265,7 +2279,7 @@ msgid "Site editor"
 msgstr ""
 
 #: includes/class-doctorx-hardening-activity.php:244
-#: includes/class-doctorx-hardening-guard-admin.php:428
+#: includes/class-doctorx-hardening-guard-admin.php:592
 msgid "Roles"
 msgstr ""
 
@@ -2285,146 +2299,150 @@ msgstr ""
 msgid "Two-step sign-in"
 msgstr ""
 
-#: includes/class-doctorx-hardening-activity.php:250
-msgid "WooCommerce"
+#: includes/class-doctorx-hardening-activity.php:249
+msgid "Sign-in guard"
 msgstr ""
 
 #: includes/class-doctorx-hardening-activity.php:251
-msgid "Gravity Forms"
+msgid "WooCommerce"
 msgstr ""
 
 #: includes/class-doctorx-hardening-activity.php:252
-msgid "WPForms"
+msgid "Gravity Forms"
 msgstr ""
 
 #: includes/class-doctorx-hardening-activity.php:253
+msgid "WPForms"
+msgstr ""
+
+#: includes/class-doctorx-hardening-activity.php:254
 msgid "Elementor"
 msgstr ""
 
-#: includes/class-doctorx-hardening-activity.php:255
+#: includes/class-doctorx-hardening-activity.php:256
 msgid "Advanced Custom Fields"
 msgstr ""
 
-#: includes/class-doctorx-hardening-activity.php:256
+#: includes/class-doctorx-hardening-activity.php:257
 msgid "Beaver Builder"
 msgstr ""
 
-#: includes/class-doctorx-hardening-activity.php:257
+#: includes/class-doctorx-hardening-activity.php:258
 msgid "Duplicate Post"
 msgstr ""
 
-#: includes/class-doctorx-hardening-activity.php:258
+#: includes/class-doctorx-hardening-activity.php:259
 msgid "Limit Login Attempts"
 msgstr ""
 
-#: includes/class-doctorx-hardening-activity.php:259
+#: includes/class-doctorx-hardening-activity.php:260
 msgid "Redirection"
 msgstr ""
 
-#: includes/class-doctorx-hardening-activity.php:260
+#: includes/class-doctorx-hardening-activity.php:261
 msgid "Enable Media Replace"
 msgstr ""
 
-#: includes/class-doctorx-hardening-activity.php:261
+#: includes/class-doctorx-hardening-activity.php:262
 msgid "User Switching"
 msgstr ""
 
-#: includes/class-doctorx-hardening-activity.php:262
+#: includes/class-doctorx-hardening-activity.php:263
 msgid "WP Crontrol"
 msgstr ""
 
-#: includes/class-doctorx-hardening-activity.php:263
+#: includes/class-doctorx-hardening-activity.php:264
 msgid "Jetpack"
 msgstr ""
 
-#: includes/class-doctorx-hardening-activity.php:264
+#: includes/class-doctorx-hardening-activity.php:265
 msgid "WordPress AI"
 msgstr ""
 
-#: includes/class-doctorx-hardening-activity.php:265
+#: includes/class-doctorx-hardening-activity.php:266
 msgid "Connectors (API keys)"
 msgstr ""
 
-#: includes/class-doctorx-hardening-activity.php:267
+#: includes/class-doctorx-hardening-activity.php:268
 msgid "Entries added by hand"
 msgstr ""
 
-#: includes/class-doctorx-hardening-activity.php:880
+#: includes/class-doctorx-hardening-activity.php:891
 msgid "Reactions are switched off."
 msgstr ""
 
-#: includes/class-doctorx-hardening-activity.php:883
+#: includes/class-doctorx-hardening-activity.php:894
 msgid "There is no such reaction."
 msgstr ""
 
-#: includes/class-doctorx-hardening-activity.php:888
+#: includes/class-doctorx-hardening-activity.php:899
 msgid "You may not react to this event."
 msgstr ""
 
-#: includes/class-doctorx-hardening-activity.php:1336
+#: includes/class-doctorx-hardening-activity.php:1347
 msgid "(through XML-RPC)"
 msgstr ""
 
-#: includes/class-doctorx-hardening-activity.php:1354
+#: includes/class-doctorx-hardening-activity.php:1365
 msgid "A user who no longer exists"
 msgstr ""
 
-#: includes/class-doctorx-hardening-activity.php:1356
-#: includes/class-doctorx-hardening-activity.php:1370
+#: includes/class-doctorx-hardening-activity.php:1367
+#: includes/class-doctorx-hardening-activity.php:1381
 msgid "Anonymous web user"
 msgstr ""
 
-#: includes/class-doctorx-hardening-activity.php:1358
-#: includes/class-doctorx-hardening-activity.php:1371
+#: includes/class-doctorx-hardening-activity.php:1369
+#: includes/class-doctorx-hardening-activity.php:1382
 msgid "WordPress"
 msgstr ""
 
 #. translators: %s: username
-#: includes/class-doctorx-hardening-activity.php:1360
+#: includes/class-doctorx-hardening-activity.php:1371
 #, php-format
 msgid "WP-CLI as %s"
 msgstr ""
 
 #. translators: %s: username
-#: includes/class-doctorx-hardening-activity.php:1360
-#: includes/class-doctorx-hardening-activity.php:1372
+#: includes/class-doctorx-hardening-activity.php:1371
+#: includes/class-doctorx-hardening-activity.php:1383
 msgid "WP-CLI"
 msgstr ""
 
-#: includes/class-doctorx-hardening-activity.php:1362
 #: includes/class-doctorx-hardening-activity.php:1373
+#: includes/class-doctorx-hardening-activity.php:1384
 msgid "Other"
 msgstr ""
 
-#: includes/class-doctorx-hardening-activity.php:1369
+#: includes/class-doctorx-hardening-activity.php:1380
 msgid "A signed-in user"
 msgstr ""
 
-#: includes/class-doctorx-hardening-activity.php:1380
+#: includes/class-doctorx-hardening-activity.php:1391
 msgid "Emergency"
 msgstr ""
 
-#: includes/class-doctorx-hardening-activity.php:1382
+#: includes/class-doctorx-hardening-activity.php:1393
 msgid "Critical"
 msgstr ""
 
-#: includes/class-doctorx-hardening-activity.php:1383
+#: includes/class-doctorx-hardening-activity.php:1394
 msgid "Error"
 msgstr ""
 
-#: includes/class-doctorx-hardening-activity.php:1384
+#: includes/class-doctorx-hardening-activity.php:1395
 msgid "Warning"
 msgstr ""
 
-#: includes/class-doctorx-hardening-activity.php:1385
+#: includes/class-doctorx-hardening-activity.php:1396
 msgid "Notice"
 msgstr ""
 
-#: includes/class-doctorx-hardening-activity.php:1386
+#: includes/class-doctorx-hardening-activity.php:1397
 msgid "Info"
 msgstr ""
 
-#: includes/class-doctorx-hardening-activity.php:1387
+#: includes/class-doctorx-hardening-activity.php:1398
 msgid "Debug"
 msgstr ""
 
@@ -2577,83 +2595,93 @@ msgstr ""
 msgid "Sign-in and server"
 msgstr ""
 
-#: includes/class-doctorx-hardening-admin.php:412
+#: includes/class-doctorx-hardening-admin.php:404
+#: includes/class-doctorx-hardening-csp-admin.php:124
+msgid "Content policy reports"
+msgstr ""
+
+#: includes/class-doctorx-hardening-admin.php:405
+#: includes/class-doctorx-hardening-places.php:867
+msgid "Where visitors come from"
+msgstr ""
+
+#: includes/class-doctorx-hardening-admin.php:424
 msgid "Small protections for a public site. They change what strangers can learn about your site and your accounts, and add a second step to signing in for those who want it."
 msgstr ""
 
-#: includes/class-doctorx-hardening-admin.php:431
+#: includes/class-doctorx-hardening-admin.php:443
 msgid "Left off for you to decide."
 msgstr ""
 
-#: includes/class-doctorx-hardening-admin.php:431
+#: includes/class-doctorx-hardening-admin.php:443
 msgid "DoctorX Hardening was switched on together with your other DoctorX plugins. This protection takes author pages away from visitors (a page that lists everything one person wrote), so it was not switched on for you. While the box is unticked, author pages and addresses like ?author=1 still show the sign-in names of your accounts. Tick the box if your site does not show author pages to visitors, then save. This note goes away the next time these settings are saved, ticked or not."
 msgstr ""
 
-#: includes/class-doctorx-hardening-admin.php:439
+#: includes/class-doctorx-hardening-admin.php:451
 msgid "Whom to tell about a security problem"
 msgstr ""
 
-#: includes/class-doctorx-hardening-admin.php:440
+#: includes/class-doctorx-hardening-admin.php:452
 msgid "People who look for security problems, and the scanners that large companies run, check one address on every site first: /.well-known/security.txt. It is a short text file that says whom to tell (an internet standard, RFC 9116). Give a contact and this plugin serves the file. It carries a date so that nobody relies on an old address: a contact you give or change is good for 360 days. 30 days before that runs out you are reminded by email and here, and pressing Save then confirms it for another 360 days. A file past its date is taken down."
 msgstr ""
 
-#: includes/class-doctorx-hardening-admin.php:443
+#: includes/class-doctorx-hardening-admin.php:455
 msgid "Contact"
 msgstr ""
 
-#: includes/class-doctorx-hardening-admin.php:445
+#: includes/class-doctorx-hardening-admin.php:457
 msgid "An email address that is read (for example security@your-domain), a web address on HTTPS, or a phone number with + and the country code. It is public. Empty: no file."
 msgstr ""
 
-#: includes/class-doctorx-hardening-admin.php:448
+#: includes/class-doctorx-hardening-admin.php:460
 msgid "Second contact (optional)"
 msgstr ""
 
-#: includes/class-doctorx-hardening-admin.php:452
+#: includes/class-doctorx-hardening-admin.php:464
 msgid "Your policy (optional)"
 msgstr ""
 
-#: includes/class-doctorx-hardening-admin.php:454
+#: includes/class-doctorx-hardening-admin.php:466
 msgid "The address of a page that says how you would like problems reported, if you have one."
 msgstr ""
 
 #. translators: 1: number of administrators with two-step sign-in, 2: number of administrators
-#: includes/class-doctorx-hardening-admin.php:480
+#: includes/class-doctorx-hardening-admin.php:492
 #, php-format
 msgid "Two-step sign-in: %1$d of %2$d administrators of this site have it on."
 msgstr ""
 
-#: includes/class-doctorx-hardening-admin.php:481
+#: includes/class-doctorx-hardening-admin.php:493
 msgid "Yours is on."
 msgstr ""
 
-#: includes/class-doctorx-hardening-admin.php:481
+#: includes/class-doctorx-hardening-admin.php:493
 msgid "Set yours up."
 msgstr ""
 
-#: includes/class-doctorx-hardening-admin.php:488
+#: includes/class-doctorx-hardening-admin.php:500
 msgid "Codes from the apps can no longer be checked: each person signs in with a backup code and sets two-step sign-in up again. If somebody cannot, switch it off for them on their profile."
 msgstr ""
 
 #. translators: %s: date
-#: includes/class-doctorx-hardening-admin.php:491
+#: includes/class-doctorx-hardening-admin.php:503
 #, php-format
 msgid "On %s this site's security keys were found changed, and its address too, as on a copy of a site. Nobody was written to."
 msgstr ""
 
 #. translators: 1: date, 2: how many people could not be told, 3: how many had two-step sign-in, 4: the names of those who could not be told
-#: includes/class-doctorx-hardening-admin.php:494
+#: includes/class-doctorx-hardening-admin.php:506
 #, php-format
 msgid "This site's security keys were changed on %1$s. People who had two-step sign-in then: %3$d. Could not be told by email: %2$d (the site's mail system did not take the message). Please tell them yourself: %4$s."
 msgstr ""
 
 #. translators: 1: date, 2: how many people could not be told, 3: how many had two-step sign-in, 4: the names of those who could not be told
-#: includes/class-doctorx-hardening-admin.php:494
+#: includes/class-doctorx-hardening-admin.php:506
 msgid "Not everybody is named here: each profile under Users says whether two-step sign-in is set up."
 msgstr ""
 
 #. translators: 1: date, 2: number of people
-#: includes/class-doctorx-hardening-admin.php:497
+#: includes/class-doctorx-hardening-admin.php:509
 #, php-format
 msgid "This site's security keys were changed on %1$s. The %2$d person who had two-step sign-in was told by email."
 msgid_plural "This site's security keys were changed on %1$s. The %2$d people who had two-step sign-in were told by email."
@@ -2661,83 +2689,443 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: date
-#: includes/class-doctorx-hardening-admin.php:500
+#: includes/class-doctorx-hardening-admin.php:512
 #, php-format
 msgid "This site's security keys were changed on %s. Nobody had two-step sign-in on then, so nobody had to be told."
 msgstr ""
 
-#: includes/class-doctorx-hardening-admin.php:505
+#: includes/class-doctorx-hardening-admin.php:517
 msgid "On this site the security keys that protect everybody's two-step sign-in are kept in the database itself (wp-config.php has none, or still has its sample lines), so somebody who gets hold of a copy of the database gets those keys with it. Your web host can put fresh security keys into wp-config.php. Everybody then sets two-step sign-in up again, with a backup code."
 msgstr ""
 
-#: includes/class-doctorx-hardening-admin.php:508
+#: includes/class-doctorx-hardening-admin.php:520
 msgid "Nobody is asked for a code right now: a line in wp-config.php (DOCTORX_HARDENING_NO_TWO_STEP) switches it off for everybody."
 msgstr ""
 
 #. translators: 1: address of the file, 2: date
-#: includes/class-doctorx-hardening-admin.php:522
+#: includes/class-doctorx-hardening-admin.php:534
 #, php-format
 msgid "Your file is at %1$s and is good until %2$s:"
 msgstr ""
 
-#: includes/class-doctorx-hardening-admin.php:526
+#: includes/class-doctorx-hardening-admin.php:538
 msgid "Check that visitors can read it"
 msgstr ""
 
-#: includes/class-doctorx-hardening-admin.php:528
+#: includes/class-doctorx-hardening-admin.php:540
 msgid "No security.txt is being served."
 msgstr ""
 
-#: includes/class-doctorx-hardening-admin.php:552
+#: includes/class-doctorx-hardening-admin.php:564
 msgid "OK"
 msgstr ""
 
-#: includes/class-doctorx-hardening-admin.php:552
+#: includes/class-doctorx-hardening-admin.php:564
 #: includes/class-doctorx-hardening-two-step.php:1774
 msgid "Cancel"
 msgstr ""
 
-#: includes/class-doctorx-hardening-cloudflare.php:105
+#: includes/class-doctorx-hardening-cloudflare.php:133
 msgid "No Cloudflare token is saved."
 msgstr ""
 
-#: includes/class-doctorx-hardening-cloudflare.php:109
-#: includes/class-doctorx-hardening-cloudflare.php:717
+#: includes/class-doctorx-hardening-cloudflare.php:137
+#: includes/class-doctorx-hardening-cloudflare.php:1913
 msgid "This website is set up not to send to outside services (DOCTORX_HARDENING_MAY_CONNECT), so Cloudflare was not asked."
 msgstr ""
 
-#: includes/class-doctorx-hardening-cloudflare.php:398
-msgid "The zone's rules changed after the preview (or the choices did). Nothing was sent. Look at the new preview below."
+#. translators: %s: a time
+#: includes/class-doctorx-hardening-cloudflare.php:429
+#, php-format
+msgid "the token may not read the rate limiting rules here, they are asked again at %s"
 msgstr ""
 
-#: includes/class-doctorx-hardening-cloudflare.php:410
-msgid "before the DoctorX rules were applied"
-msgstr ""
-
-#: includes/class-doctorx-hardening-cloudflare.php:507
-msgid "There is nothing to undo for this zone."
-msgstr ""
-
-#: includes/class-doctorx-hardening-cloudflare.php:638
-msgid "before DoctorX rules were copied here"
+#. translators: %s: a time
+#: includes/class-doctorx-hardening-cloudflare.php:431
+#, php-format
+msgid "the token may not read the custom rules here, they are asked again at %s"
 msgstr ""
 
 #: includes/class-doctorx-hardening-cloudflare.php:721
+msgid "The zone's rules changed after the preview (or the choices did). Nothing was sent. Look at the new preview below."
+msgstr ""
+
+#: includes/class-doctorx-hardening-cloudflare.php:733
+msgid "before the DoctorX rules were applied"
+msgstr ""
+
+#: includes/class-doctorx-hardening-cloudflare.php:833
+msgid "There is nothing to undo for this zone."
+msgstr ""
+
+#: includes/class-doctorx-hardening-cloudflare.php:972
+msgid "before DoctorX rules were copied here"
+msgstr ""
+
+#: includes/class-doctorx-hardening-cloudflare.php:1125
+msgid "The ticked zones changed after the preview. Nothing was sent. Look at the new preview below."
+msgstr ""
+
+#: includes/class-doctorx-hardening-cloudflare.php:1129
+#: includes/class-doctorx-hardening-cloudflare.php:1813
+msgid "A zone's rules or the trusted addresses changed after the preview. Nothing was sent. Look at the new preview below."
+msgstr ""
+
+#: includes/class-doctorx-hardening-cloudflare.php:1139
+msgid "before the trusted addresses rule was applied"
+msgstr ""
+
+#: includes/class-doctorx-hardening-cloudflare.php:1162
+msgid "added"
+msgstr ""
+
+#: includes/class-doctorx-hardening-cloudflare.php:1163
+msgid "replaced"
+msgstr ""
+
+#: includes/class-doctorx-hardening-cloudflare.php:1164
+msgid "taken away"
+msgstr ""
+
+#: includes/class-doctorx-hardening-cloudflare.php:1310
+msgid "not changed, this website is set up not to send to outside services."
+msgstr ""
+
+#. translators: 1: zone name, 2: Cloudflare's answer
+#: includes/class-doctorx-hardening-cloudflare.php:1332
+#, php-format
+msgid "%1$s not read (%2$s)"
+msgstr ""
+
+#. translators: 1: zone name, 2: Cloudflare's answer
+#: includes/class-doctorx-hardening-cloudflare.php:1346
+#, php-format
+msgid "%1$s: the rate limit rule was not read (%2$s)"
+msgstr ""
+
+#: includes/class-doctorx-hardening-cloudflare.php:1365
+msgid "no DoctorX rule held that address."
+msgstr ""
+
+#: includes/class-doctorx-hardening-cloudflare.php:1367
+msgid "no zone is ticked."
+msgstr ""
+
+#. translators: %s: zone name
+#: includes/class-doctorx-hardening-cloudflare.php:1403
+#, php-format
+msgid "%s has the rule again"
+msgstr ""
+
+#. translators: 1: zone name, 2: Cloudflare's answer
+#: includes/class-doctorx-hardening-cloudflare.php:1407
+#: includes/class-doctorx-hardening-cloudflare.php:1473
+#, php-format
+msgid "%1$s not changed (%2$s)"
+msgstr ""
+
+#. translators: %s: zone name
+#: includes/class-doctorx-hardening-cloudflare.php:1411
+#, php-format
+msgid "%s has no DoctorX trusted-address rule, so there was nothing to take out"
+msgstr ""
+
+#. translators: %s: zone name
+#: includes/class-doctorx-hardening-cloudflare.php:1414
+#, php-format
+msgid "%s has no DoctorX trusted-address rule yet (apply it there first)"
+msgstr ""
+
+#. translators: %s: zone name
+#: includes/class-doctorx-hardening-cloudflare.php:1419
+#: includes/class-doctorx-hardening-cloudflare.php:1429
+#, php-format
+msgid "%s left alone: its rule no longer holds the old address as DoctorX wrote it (changed in the dashboard)"
+msgstr ""
+
+#. translators: %s: zone name
+#: includes/class-doctorx-hardening-cloudflare.php:1425
+#: includes/class-doctorx-hardening-cloudflare.php:1433
+#: includes/class-doctorx-hardening-cloudflare.php:1459
+#, php-format
+msgid "%s already holds it"
+msgstr ""
+
+#. translators: %s: zone name
+#: includes/class-doctorx-hardening-cloudflare.php:1480
+#, php-format
+msgid "%s: the rule is taken away, it held no other address"
+msgstr ""
+
+#. translators: %s: zone name
+#: includes/class-doctorx-hardening-cloudflare.php:1484
+#, php-format
+msgid "%s changed"
+msgstr ""
+
+#. translators: 1: zone name, 2: rule titles
+#: includes/class-doctorx-hardening-cloudflare.php:1679
+#, php-format
+msgid "%1$s: the trusted addresses changed in %2$s"
+msgstr ""
+
+#. translators: 1: zone name, 2: rule title
+#: includes/class-doctorx-hardening-cloudflare.php:1683
+#, php-format
+msgid "%1$s: %2$s left alone, it was changed in the dashboard since DoctorX wrote it"
+msgstr ""
+
+#. translators: 1: zone name, 2: rule title
+#: includes/class-doctorx-hardening-cloudflare.php:1687
+#, php-format
+msgid "%1$s: %2$s left alone, the zone was not read yet (it is read once first, then the address follows at the next lookup)"
+msgstr ""
+
+#. translators: 1: zone name, 2: rule title, 3: Cloudflare's answer
+#: includes/class-doctorx-hardening-cloudflare.php:1691
+#, php-format
+msgid "%1$s: %2$s not changed (%3$s)"
+msgstr ""
+
+#: includes/class-doctorx-hardening-cloudflare.php:1718
+msgid "before a trusted name's new address was put in"
+msgstr ""
+
+#: includes/class-doctorx-hardening-cloudflare.php:1828
+msgid "before the old addresses were taken out of the DoctorX rules"
+msgstr ""
+
+#: includes/class-doctorx-hardening-cloudflare.php:1917
 msgid "Cloudflare: not connected for this site."
 msgstr ""
 
-#: includes/class-doctorx-hardening-cloudflare.php:725
+#: includes/class-doctorx-hardening-cloudflare.php:1921
 msgid "Cloudflare: everything forgotten."
 msgstr ""
 
 #. translators: %s: error
-#: includes/class-doctorx-hardening-cloudflare.php:725
+#: includes/class-doctorx-hardening-cloudflare.php:1921
 #, php-format
 msgid "Cloudflare refused: %s"
 msgstr ""
 
-#: includes/class-doctorx-hardening-cloudflare.php:745
+#: includes/class-doctorx-hardening-cloudflare.php:1941
 msgid "No zone of the token matches this site's address."
+msgstr ""
+
+#. translators: %d: number of pages
+#: includes/class-doctorx-hardening-csp-admin.php:57
+#: includes/class-doctorx-hardening-csp-admin.php:82
+#, php-format
+msgid "A starting policy was built from %d page of your site."
+msgid_plural "A starting policy was built from %d pages of your site."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/class-doctorx-hardening-csp-admin.php:63
+msgid "Nothing usable was left in the policy, so reports stay off."
+msgstr ""
+
+#: includes/class-doctorx-hardening-csp-admin.php:67
+msgid "Saved. Your pages now ask browsers to report, and nothing is blocked."
+msgstr ""
+
+#: includes/class-doctorx-hardening-csp-admin.php:67
+msgid "Saved. Reports are off."
+msgstr ""
+
+#. translators: %s: names of page cache plugins
+#: includes/class-doctorx-hardening-csp-admin.php:98
+#, php-format
+msgid "Pages kept by %s were cleared."
+msgstr ""
+
+#: includes/class-doctorx-hardening-csp-admin.php:108
+msgid "The reports gathered so far were removed."
+msgstr ""
+
+#: includes/class-doctorx-hardening-csp-admin.php:125
+msgid "A content policy tells browsers which websites your pages may load scripts, styles, pictures and fonts from. Before anybody makes a browser follow one, it helps to know what your pages really load. Switched on, your pages send the policy below in report-only form: browsers load and run everything as before and only tell this site what the policy would have blocked. What is kept: the day, the kind of thing, the website it came from, the page without anything after a question mark, the browser family and a count, for 30 days. No visitor address and no full browser details are kept."
+msgstr ""
+
+#: includes/class-doctorx-hardening-csp-admin.php:131
+msgid "Gather reports"
+msgstr ""
+
+#: includes/class-doctorx-hardening-csp-admin.php:132
+msgid "Ask browsers to report what this policy would block (nothing is blocked)"
+msgstr ""
+
+#: includes/class-doctorx-hardening-csp-admin.php:135
+msgid "Policy"
+msgstr ""
+
+#: includes/class-doctorx-hardening-csp-admin.php:137
+msgid "One directive per line, such as: script-src 'self' https://example.com. Its words are checked when you save. Left empty, switching on builds a starting policy from your home page, your five newest pages and the newest post, listing or guide of each kind (12 pages at most). The addresses reports go to are added by the plugin."
+msgstr ""
+
+#: includes/class-doctorx-hardening-csp-admin.php:140
+msgid "A page cache keeps pages with their headers, or without them. When you save a change here, the pages kept by WP Super Cache, W3 Total Cache and LiteSpeed Cache are cleared. With another page cache, or a cache at your host or CDN, clear it yourself after a change. A kept page that is sent without the header sends no reports, so reports then come from the pages made fresh."
+msgstr ""
+
+#: includes/class-doctorx-hardening-csp-admin.php:142
+msgid "W3 Total Cache keeps only the headers named in its Page Cache settings (Advanced, \"Specify page headers\"). Add Content-Security-Policy-Report-Only and Reporting-Endpoints there, or the pages it keeps send no reports."
+msgstr ""
+
+#: includes/class-doctorx-hardening-csp-admin.php:149
+msgid "Build a new starting policy from your pages"
+msgstr ""
+
+#. translators: %s: date and time
+#: includes/class-doctorx-hardening-csp-admin.php:154
+#, php-format
+msgid "Last built %s."
+msgstr ""
+
+#: includes/class-doctorx-hardening-csp-admin.php:160
+msgid "What browsers reported (last 30 days)"
+msgstr ""
+
+#: includes/class-doctorx-hardening-csp-admin.php:164
+msgid "No reports yet."
+msgstr ""
+
+#: includes/class-doctorx-hardening-csp-admin.php:171
+msgid "Directive"
+msgstr ""
+
+#: includes/class-doctorx-hardening-csp-admin.php:172
+msgid "Blocked source"
+msgstr ""
+
+#: includes/class-doctorx-hardening-csp-admin.php:173
+msgid "Reports"
+msgstr ""
+
+#: includes/class-doctorx-hardening-csp-admin.php:174
+msgid "Pages"
+msgstr ""
+
+#: includes/class-doctorx-hardening-csp-admin.php:175
+msgid "Browsers"
+msgstr ""
+
+#: includes/class-doctorx-hardening-csp-admin.php:176
+msgid "Last day"
+msgstr ""
+
+#: includes/class-doctorx-hardening-csp-admin.php:177
+msgid "Suggestion"
+msgstr ""
+
+#. translators: 1: number of pages, 2: path of the page with most reports
+#: includes/class-doctorx-hardening-csp-admin.php:188
+#, php-format
+msgid "%1$d, such as %2$s"
+msgid_plural "%1$d, such as %2$s"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/class-doctorx-hardening-csp-admin.php:202
+msgid "Remove these reports"
+msgstr ""
+
+#. translators: %d: number of characters
+#: includes/class-doctorx-hardening-csp.php:274
+#, php-format
+msgid "The policy is longer than %d characters."
+msgstr ""
+
+#: includes/class-doctorx-hardening-csp.php:277
+msgid "The policy may hold only plain letters, digits and signs (no accented letters or other characters)."
+msgstr ""
+
+#: includes/class-doctorx-hardening-csp.php:280
+msgid "A comma starts a second policy in this header: use a space between sources and a semicolon between directives."
+msgstr ""
+
+#. translators: %s: directive name
+#: includes/class-doctorx-hardening-csp.php:296
+#, php-format
+msgid "%s is left out: this collector only gathers reports about sources."
+msgstr ""
+
+#. translators: %s: what was typed
+#: includes/class-doctorx-hardening-csp.php:301
+#, php-format
+msgid "\"%s\" is not a directive this collector knows."
+msgstr ""
+
+#. translators: %s: directive name
+#: includes/class-doctorx-hardening-csp.php:306
+#, php-format
+msgid "%s is given twice: browsers read only the first."
+msgstr ""
+
+#. translators: 1: what was typed, 2: directive name
+#: includes/class-doctorx-hardening-csp.php:315
+#, php-format
+msgid "\"%1$s\" in %2$s is not a source browsers understand."
+msgstr ""
+
+#. translators: %s: directive name
+#: includes/class-doctorx-hardening-csp.php:324
+#, php-format
+msgid "'none' in %s stands alone: the other sources beside it were left out."
+msgstr ""
+
+#. translators: %s: directive name
+#: includes/class-doctorx-hardening-csp.php:329
+#, php-format
+msgid "%s has no source and was left out."
+msgstr ""
+
+#: includes/class-doctorx-hardening-csp.php:335
+msgid "No directive was found."
+msgstr ""
+
+#. translators: %s: directive name
+#: includes/class-doctorx-hardening-csp.php:944
+#, php-format
+msgid "Code written into the page itself: add 'unsafe-inline' to %s, or move that code into a file."
+msgstr ""
+
+#. translators: %s: directive name
+#: includes/class-doctorx-hardening-csp.php:947
+#, php-format
+msgid "Code that builds code as it runs: add 'unsafe-eval' to %s if you trust the script that does it."
+msgstr ""
+
+#. translators: %s: directive name
+#: includes/class-doctorx-hardening-csp.php:950
+#, php-format
+msgid "WebAssembly: add 'wasm-unsafe-eval' to %s."
+msgstr ""
+
+#. translators: 1: source such as data:, 2: directive name
+#. translators: 1: an origin such as https://example.com, 2: directive name
+#: includes/class-doctorx-hardening-csp.php:954
+#: includes/class-doctorx-hardening-csp.php:967
+#, php-format
+msgid "Add %1$s to %2$s."
+msgstr ""
+
+#. translators: %s: directive name
+#: includes/class-doctorx-hardening-csp.php:957
+#, php-format
+msgid "Add 'self' to %s."
+msgstr ""
+
+#: includes/class-doctorx-hardening-csp.php:960
+msgid "Trusted Types: nothing to add here."
+msgstr ""
+
+#: includes/class-doctorx-hardening-csp.php:974
+msgid "Content policy reports (DoctorX Hardening)"
+msgstr ""
+
+#: includes/class-doctorx-hardening-csp.php:987
+msgid "When a browser reports that a page of this site loaded something its content policy does not list, the site keeps the day, the kind of thing, the website it came from, the path of the page (without anything after a question mark), the browser family (such as Chrome or Firefox) and a count, for 30 days. It does not keep your IP address, your full browser details or anything that names you."
 msgstr ""
 
 #: includes/class-doctorx-hardening-door.php:81
@@ -2775,6 +3163,187 @@ msgstr ""
 msgid "Your new sign-in address"
 msgstr ""
 
+#: includes/class-doctorx-hardening-down-page.php:134
+#: includes/class-doctorx-hardening-down-page.php:735
+#: includes/class-doctorx-hardening-server-rules.php:289
+msgid "Back in a few minutes"
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:135
+#: includes/class-doctorx-hardening-server-rules.php:289
+msgid "This site is taking a short break while something is put right. Please try again in a few minutes. Nothing you sent us is lost."
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:492
+msgid "Your site already has a db-error.php file that this plugin did not write, in the wp-content folder. It is left as it is, so while the database cannot answer visitors see that file, not this down page. Remove or rename that file, then write the files again."
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:493
+msgid "The page shown while the database cannot answer (wp-content/db-error.php) is not current: write the files again."
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:494
+msgid "The page shown while the database cannot answer (wp-content/db-error.php) could not be written. Check that the wp-content folder can be written to, then write the files again."
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:515
+msgid "While the database cannot answer, WordPress shows each site's down page too (wp-content/db-error.php, current)."
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:651
+msgid "Saved, but this site's down page file could not be written. Check that the uploads folder can be written to."
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:679
+msgid "This site's down page file could not be written. Check that the uploads folder can be written to."
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:684
+msgid "Saved. The down page file is current."
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:684
+msgid "Saved. The down page is off and its file was removed."
+msgstr ""
+
+#. translators: %d: number of sites
+#: includes/class-doctorx-hardening-down-page.php:690
+#, php-format
+msgid "Saved. %d site's down page file is as it should be."
+msgid_plural "Saved. %d sites' down page files are as they should be."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: site names
+#: includes/class-doctorx-hardening-down-page.php:693
+#, php-format
+msgid "Not written: %s. Check that their uploads folders can be written to."
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:714
+#: includes/class-doctorx-hardening-down-page.php:783
+#: includes/class-doctorx-hardening-down-page.php:792
+#: includes/class-doctorx-hardening-down-page.php:808
+#: includes/class-doctorx-hardening-down-page.php:819
+msgid "Down page"
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:720
+msgid "Current"
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:721
+msgid "Not current: write the files again"
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:722
+msgid "Missing: write the files again"
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:723
+msgid "Off"
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:735
+msgid "Heading"
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:736
+msgid "Text"
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:737
+msgid "Colours"
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:737
+msgid "Background"
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:737
+msgid "Text colour"
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:746
+msgid "Down page file"
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:746
+msgid "State"
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:756
+msgid "The lines for your web server"
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:757
+msgid "The web server shows the file, with Retry-After, when PHP does not answer or is too slow (502, 503 and 504). While only the database is down, WordPress shows the same page through wp-content/db-error.php, which needs no lines. Nothing here changes the web server: you or your web host put the lines in place once."
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:773
+msgid "Write the files again"
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:789
+msgid "The page every site of the network shows while PHP or the database cannot answer. Set the wording and look once here. A site can use its own on its Settings > Hardening > Sign-in and server screen. Each site's file is written when you save, when a site's name or language changes and when a new site is made."
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:792
+msgid "Write a down page file for every site of the network"
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:792
+msgid "Unticked: every site's file is removed."
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:793
+msgid "Empty: \"This site is taking a short break while something is put right.\" in each site's own language. A blank line starts a new paragraph."
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:795
+msgid "Save and write every site's file"
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:798
+msgid "Each site's file"
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:814
+msgid "For the network"
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:814
+msgid "On: the network's wording and look are written to this site's file."
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:814
+msgid "Off for the network. A network administrator switches it on in Network Admin > Settings > Down page."
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:815
+msgid "Use this site's own wording and look"
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:816
+msgid "Empty: the network's wording. A blank line starts a new paragraph."
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:819
+msgid "Write a down page file the web server can show while PHP cannot answer"
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:819
+msgid "Written when you save and when the site's name or language changes. WordPress shows the same page while the database cannot answer. Unticked: the file is removed."
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:820
+msgid "Empty: \"This site is taking a short break while something is put right.\" in the site's language. A blank line starts a new paragraph."
+msgstr ""
+
+#: includes/class-doctorx-hardening-down-page.php:823
+msgid "Save the down page"
+msgstr ""
+
 #: includes/class-doctorx-hardening-guard-admin.php:41
 msgid "The password-guess lockout is switched on, but the line DOCTORX_HARDENING_NO_LOCKOUT in wp-config.php keeps it from working. Take the line out once you are back in."
 msgstr ""
@@ -2783,50 +3352,66 @@ msgstr ""
 msgid "The hidden sign-in door is switched on, but the line DOCTORX_HARDENING_NO_DOOR in wp-config.php keeps it open at wp-login.php. Take the line out once you are back in."
 msgstr ""
 
+#: includes/class-doctorx-hardening-guard-admin.php:156
+msgid "Host names on the trusted list were not changed: on a network only a network administrator adds or takes them away."
+msgstr ""
+
+#. translators: %d: how many names
+#: includes/class-doctorx-hardening-guard-admin.php:161
+#, php-format
+msgid "Only the first %d host names on the trusted list are looked up."
+msgstr ""
+
 #. translators: %s: what could not be read
-#: includes/class-doctorx-hardening-guard-admin.php:124
+#: includes/class-doctorx-hardening-guard-admin.php:167
 #, php-format
 msgid "Left out, not an address or a range: %s."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:130
+#: includes/class-doctorx-hardening-guard-admin.php:173
 msgid "A proxy header is believed only from the proxy's own addresses: until you list them, the header is not read."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:139
+#: includes/class-doctorx-hardening-guard-admin.php:182
 msgid "Two-step sign-in was not made required: choose at least one role."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:144
+#: includes/class-doctorx-hardening-guard-admin.php:187
 msgid "Choose the address of the door first."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:149
+#: includes/class-doctorx-hardening-guard-admin.php:192
 msgid "The hidden door was not changed:"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:154
+#: includes/class-doctorx-hardening-guard-admin.php:197
 msgid "The hidden door was not switched on: tick \"I have written the new address down\" first."
 msgstr ""
 
 #. translators: %s: the new sign-in address
-#: includes/class-doctorx-hardening-guard-admin.php:167
+#: includes/class-doctorx-hardening-guard-admin.php:213
 #, php-format
 msgid "The sign-in page now answers at %s. Bookmark it."
 msgstr ""
 
 #. translators: %s: the new sign-in address
-#: includes/class-doctorx-hardening-guard-admin.php:167
+#: includes/class-doctorx-hardening-guard-admin.php:213
 msgid "The address was sent to the site's administration email address too."
 msgstr ""
 
 #. translators: %s: the new sign-in address
-#: includes/class-doctorx-hardening-guard-admin.php:167
+#: includes/class-doctorx-hardening-guard-admin.php:213
 msgid "It could NOT be emailed to the administration address: write it down now."
 msgstr ""
 
+#. translators: %d: number of address ranges
+#: includes/class-doctorx-hardening-guard-admin.php:226
+#, php-format
+msgid "Cloudflare's list was updated: %d address ranges."
+msgstr ""
+
 #. translators: %d: number of addresses
-#: includes/class-doctorx-hardening-guard-admin.php:185
+#: includes/class-doctorx-hardening-guard-admin.php:237
 #, php-format
 msgid "%d pause lifted."
 msgid_plural "%d pauses lifted."
@@ -2834,721 +3419,1014 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of addresses
-#: includes/class-doctorx-hardening-guard-admin.php:193
+#: includes/class-doctorx-hardening-guard-admin.php:245
 #, php-format
 msgid "%d ban lifted."
 msgid_plural "%d bans lifted."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:200
+#: includes/class-doctorx-hardening-guard-admin.php:252
 msgid "The Cloudflare token was forgotten, with the undo points kept for it."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:204
+#: includes/class-doctorx-hardening-guard-admin.php:256
 msgid "That does not look like a Cloudflare API token (letters, digits, dashes and underscores). Nothing was saved."
 msgstr ""
 
 #. translators: %s: Cloudflare's answer
-#: includes/class-doctorx-hardening-guard-admin.php:210
+#: includes/class-doctorx-hardening-guard-admin.php:262
 #, php-format
 msgid "Saved, but Cloudflare did not list any zone for it: %s"
 msgstr ""
 
 #. translators: %d: number of zones
-#: includes/class-doctorx-hardening-guard-admin.php:213
+#: includes/class-doctorx-hardening-guard-admin.php:265
 #, php-format
 msgid "Saved and sealed. The token sees %d zone."
 msgid_plural "Saved and sealed. The token sees %d zones."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:222
-#: includes/class-doctorx-hardening-guard-admin.php:286
+#: includes/class-doctorx-hardening-guard-admin.php:274
+#: includes/class-doctorx-hardening-guard-admin.php:338
 msgid "Choose one of the zones the token sees."
 msgstr ""
 
 #. translators: %s: Cloudflare's answer
-#: includes/class-doctorx-hardening-guard-admin.php:255
+#: includes/class-doctorx-hardening-guard-admin.php:307
+#: includes/class-doctorx-hardening-guard-admin.php:791
+#: includes/class-doctorx-hardening-guard-admin.php:896
 #, php-format
 msgid "Cloudflare could not be read: %s"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:258
+#: includes/class-doctorx-hardening-guard-admin.php:310
 msgid "Here is what Apply would change. Nothing was changed yet."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:265
+#: includes/class-doctorx-hardening-guard-admin.php:317
+#: includes/class-doctorx-hardening-guard-admin.php:421
 msgid "Press Preview first."
 msgstr ""
 
 #. translators: %s: rule titles
-#: includes/class-doctorx-hardening-guard-admin.php:274
+#: includes/class-doctorx-hardening-guard-admin.php:326
 #, php-format
 msgid "Applied: %s."
 msgstr ""
 
 #. translators: %s: rule titles
-#: includes/class-doctorx-hardening-guard-admin.php:274
+#: includes/class-doctorx-hardening-guard-admin.php:326
+#: includes/class-doctorx-hardening-guard-admin.php:439
+#: includes/class-doctorx-hardening-guard-admin.php:475
 msgid "Nothing needed changing."
 msgstr ""
 
 #. translators: %s: rule titles and Cloudflare's answers
-#: includes/class-doctorx-hardening-guard-admin.php:276
+#: includes/class-doctorx-hardening-guard-admin.php:328
 #, php-format
 msgid "Not applied: %s. \"Undo\" takes back what was applied."
 msgstr ""
 
 #. translators: %s: what failed
-#: includes/class-doctorx-hardening-guard-admin.php:292
+#: includes/class-doctorx-hardening-guard-admin.php:344
 #, php-format
 msgid "Undo did not finish: %s. Press Undo again."
 msgstr ""
 
 #. translators: %s: what failed
-#: includes/class-doctorx-hardening-guard-admin.php:292
+#: includes/class-doctorx-hardening-guard-admin.php:344
 msgid "Taken back: the DoctorX rules of the last change are as they were before it. Rules added or changed in Cloudflare's dashboard since were left alone."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:301
+#: includes/class-doctorx-hardening-guard-admin.php:353
 msgid "Choose two different zones the token sees."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:309
+#: includes/class-doctorx-hardening-guard-admin.php:361
 msgid "The second zone has every DoctorX rule of the first already."
 msgstr ""
 
 #. translators: %s: rule titles
-#: includes/class-doctorx-hardening-guard-admin.php:313
+#: includes/class-doctorx-hardening-guard-admin.php:365
 #, php-format
 msgid "Copying would add: %s. Tick \"Copy them now\" and press the button again to do it."
 msgstr ""
 
 #. translators: %s: error
-#: includes/class-doctorx-hardening-guard-admin.php:315
+#: includes/class-doctorx-hardening-guard-admin.php:367
 #, php-format
 msgid "Not copied: %s"
 msgstr ""
 
 #. translators: %s: titles
-#: includes/class-doctorx-hardening-guard-admin.php:315
+#: includes/class-doctorx-hardening-guard-admin.php:367
 #, php-format
 msgid "Copied: %s. \"Undo\" on that zone removes them again."
 msgstr ""
 
 #. translators: 1: addresses to add, 2: addresses to take away
-#: includes/class-doctorx-hardening-guard-admin.php:326
+#: includes/class-doctorx-hardening-guard-admin.php:378
 #, php-format
 msgid "To add at Cloudflare: %1$s. To take away (their ban ended): %2$s."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:328
+#: includes/class-doctorx-hardening-guard-admin.php:380
 msgid "Tick \"Send them now\" and press the button again to do it."
 msgstr ""
 
 #. translators: %d: number of changes
-#: includes/class-doctorx-hardening-guard-admin.php:331
+#: includes/class-doctorx-hardening-guard-admin.php:383
 #, php-format
 msgid "Cloudflare: %d changes made."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:347
+#: includes/class-doctorx-hardening-guard-admin.php:391
+#: includes/class-doctorx-hardening-guard-admin.php:932
+msgid "The token sees no zone."
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:398
+msgid "Saved. No zone is ticked, so nothing is sent to Cloudflare."
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:402
+msgid "Saved. Here is what Apply would change on each ticked zone. Nothing was changed yet."
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:409
+msgid "No DoctorX rule holds an old address now."
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:413
+msgid "Here is what Apply would change in the DoctorX rules. Nothing was changed yet."
+msgstr ""
+
+#. translators: %s: zone names
+#: includes/class-doctorx-hardening-guard-admin.php:442
+#: includes/class-doctorx-hardening-guard-admin.php:478
+#, php-format
+msgid "Applied on: %s."
+msgstr ""
+
+#. translators: %s: zone names and Cloudflare's answers
+#: includes/class-doctorx-hardening-guard-admin.php:445
+#: includes/class-doctorx-hardening-guard-admin.php:481
+#, php-format
+msgid "Not applied: %s. \"Undo\" on a zone takes back what was applied there."
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:455
+msgid "Press \"Save and preview\" first."
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:500
 msgid "No such file."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:378
+#: includes/class-doctorx-hardening-guard-admin.php:513
+msgid "Noted: the server lines hold the new addresses."
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:538
 msgid "Everything on this page is off until you switch it on, and each part says how to undo it. The parts that change the web server or Cloudflare are generated here for you to put in place, or sent to Cloudflare only when you press Apply after reading the preview."
 msgstr ""
 
 #. translators: %s: an internet address
-#: includes/class-doctorx-hardening-guard-admin.php:381
+#: includes/class-doctorx-hardening-guard-admin.php:541
 #, php-format
 msgid "Your address as this site sees it: %s."
 msgstr ""
 
 #. translators: %s: an internet address
-#: includes/class-doctorx-hardening-guard-admin.php:381
+#: includes/class-doctorx-hardening-guard-admin.php:541
+#: includes/class-doctorx-hardening-guard-admin.php:676
+#: includes/class-doctorx-hardening-guard-admin.php:678
 msgid "unknown"
 msgstr ""
 
 #. translators: %s: an internet address
-#: includes/class-doctorx-hardening-guard-admin.php:381
+#: includes/class-doctorx-hardening-guard-admin.php:541
 msgid "It is not paused (trusted, or the server's own network)."
 msgstr ""
 
 #. translators: %s: an internet address
-#: includes/class-doctorx-hardening-guard-admin.php:381
+#: includes/class-doctorx-hardening-guard-admin.php:541
 msgid "It is not on the trusted list."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:387
+#: includes/class-doctorx-hardening-guard-admin.php:547
 msgid "Password-guess lockout"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:388
+#: includes/class-doctorx-hardening-guard-admin.php:548
 msgid "Lockout"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:389
+#: includes/class-doctorx-hardening-guard-admin.php:549
 msgid "Pause an internet address that keeps failing to sign in"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:389
+#: includes/class-doctorx-hardening-guard-admin.php:549
 msgid "Counted per address, whatever account is tried. A paused address cannot sign in even with the right password. The site's other pages are not affected."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:391
+#: includes/class-doctorx-hardening-guard-admin.php:551
 msgid "Failures"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:392
+#: includes/class-doctorx-hardening-guard-admin.php:552
 msgid "within hours"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:393
+#: includes/class-doctorx-hardening-guard-admin.php:553
 msgid "pause for days"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:394
+#: includes/class-doctorx-hardening-guard-admin.php:554
 msgid "minutes for an administrator's own address"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:396
+#: includes/class-doctorx-hardening-guard-admin.php:556
 msgid "Pause at once an address that tries a name that is not an account here"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:396
+#: includes/class-doctorx-hardening-guard-admin.php:556
 msgid "Only a guesser types \"admin\" on a site with no such account. Not for an address an administrator signed in from in the last 30 days."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:399
+#: includes/class-doctorx-hardening-guard-admin.php:559
 msgid "Not working now: the line DOCTORX_HARDENING_NO_LOCKOUT in wp-config.php switches it off."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:401
+#: includes/class-doctorx-hardening-guard-admin.php:561
 msgid "Standing aside: Wordfence's own sign-in lockout is on, and a visitor is not judged by two counters."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:403
+#: includes/class-doctorx-hardening-guard-admin.php:563
 msgid "Standing aside: another sign-in lockout counts failed sign-ins on this site (for example a must-use file of your own), and a visitor is not judged by two counters. Lift (here or with wp doctorx-hardening unlock) also lifts its pause of an address."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:405
+#: includes/class-doctorx-hardening-guard-admin.php:565
 msgid "Trusted addresses"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:407
+#: includes/class-doctorx-hardening-guard-admin.php:567
 msgid "Not paused and not banned: your office, your home, your own tools. One address or range per line. The server itself and private networks are not paused either."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:408
+#: includes/class-doctorx-hardening-guard-admin.php:570
 msgid "Behind a proxy"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:409
+#: includes/class-doctorx-hardening-guard-admin.php:571
 msgid "No: the address the server sees is the visitor's"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:412
+#: includes/class-doctorx-hardening-guard-admin.php:574
 msgid "The proxy's own addresses (the header is believed only from these):"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:413
+#: includes/class-doctorx-hardening-guard-admin.php:575
 msgid "Leave \"No\" when your web server already passes on the visitor's real address (most hosts with Cloudflare do). If every visitor shows the same address above, it does not."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:414
+#: includes/class-doctorx-hardening-guard-admin.php:576
 msgid "The other DoctorX plugins on this site follow this choice too when they tell one visitor from another (limits, consent records, sign-in records). Like the sign-in guard, they believe the header only from the proxy addresses listed here. With no address listed, they keep their own choice on Settings > General."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:415
+#: includes/class-doctorx-hardening-guard-admin.php:579
 msgid "If you ever shut yourself out:"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:415
+#: includes/class-doctorx-hardening-guard-admin.php:579
 msgid "wait for the pause to end, sign in from another network (a phone without Wi-Fi), or have your web host add this line to wp-config.php, above \"That's all, stop editing\":"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:415
-#: includes/class-doctorx-hardening-guard-admin.php:453
-#: includes/class-doctorx-hardening-guard-admin.php:459
+#: includes/class-doctorx-hardening-guard-admin.php:579
+#: includes/class-doctorx-hardening-guard-admin.php:617
+#: includes/class-doctorx-hardening-guard-admin.php:623
 msgid "or run on the server:"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:417
+#: includes/class-doctorx-hardening-guard-admin.php:581
 msgid "Messages and small doors"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:417
+#: includes/class-doctorx-hardening-guard-admin.php:581
 msgid "Sign-in page"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:418
+#: includes/class-doctorx-hardening-guard-admin.php:582
 msgid "One message for a wrong name and a wrong password"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:418
+#: includes/class-doctorx-hardening-guard-admin.php:582
 msgid "The sign-in page no longer says which names are accounts here, and \"Lost your password?\" no longer says whether an account exists."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:419
+#: includes/class-doctorx-hardening-guard-admin.php:583
 msgid "Doors"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:420
+#: includes/class-doctorx-hardening-guard-admin.php:584
 msgid "No application passwords"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:420
+#: includes/class-doctorx-hardening-guard-admin.php:584
 msgid "Keys made for apps stop working. Leave unticked if an app or service signs in with one."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:421
+#: includes/class-doctorx-hardening-guard-admin.php:585
 msgid "No XML-RPC"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:421
+#: includes/class-doctorx-hardening-guard-admin.php:585
 msgid "The old remote-publishing door (xmlrpc.php) answers nothing. Leave unticked if Jetpack or the WordPress mobile app is used with this site."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:422
+#: includes/class-doctorx-hardening-guard-admin.php:586
 msgid "No author names in embeds"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:422
+#: includes/class-doctorx-hardening-guard-admin.php:586
 msgid "When another site embeds one of your posts, the answer no longer names its author."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:423
+#: includes/class-doctorx-hardening-guard-admin.php:587
 msgid "Hide the WordPress version"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:423
+#: includes/class-doctorx-hardening-guard-admin.php:587
 msgid "From the page head and from the addresses of WordPress's own files (a mark made from the version takes its place, so caches still get a new address after an update). Visible in every page's source, so it changes what visitors and crawlers download, but nothing they read."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:426
+#: includes/class-doctorx-hardening-guard-admin.php:590
 msgid "Two-step sign-in required"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:426
+#: includes/class-doctorx-hardening-guard-admin.php:590
 msgid "Required for"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:427
+#: includes/class-doctorx-hardening-guard-admin.php:591
 msgid "Require two-step sign-in for these roles"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:427
+#: includes/class-doctorx-hardening-guard-admin.php:591
 msgid "Before the date, signing in takes each of them to the set-up screen, which says by when (they can go on to the rest of the dashboard from there). From the date, every screen of the dashboard opens the set-up screen first, until they have set it up (their profile and signing out still work)."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:432
+#: includes/class-doctorx-hardening-guard-admin.php:596
 msgid "Empty: from now. In the site's own time zone."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:434
+#: includes/class-doctorx-hardening-guard-admin.php:598
 msgid "\"Offer two-step sign-in\" is off on the first tab, so nothing is required while it is off."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:436
+#: includes/class-doctorx-hardening-guard-admin.php:600
 msgid "Code by email"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:437
+#: includes/class-doctorx-hardening-guard-admin.php:601
 msgid "Offer \"Email me a code instead\" on the code page"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:437
+#: includes/class-doctorx-hardening-guard-admin.php:601
 msgid "For somebody without their phone: eight digits to the account's own email address, good once for ten minutes. Wrong tries count under the same limits as wrong codes from the app. Weaker than the app: whoever has both the password and the email account gets in."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:440
+#: includes/class-doctorx-hardening-guard-admin.php:604
 msgid "Hidden sign-in door"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:440
+#: includes/class-doctorx-hardening-guard-admin.php:604
 msgid "Door"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:442
+#: includes/class-doctorx-hardening-guard-admin.php:606
 msgid "Not offered on a multisite network in this version."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:444
+#: includes/class-doctorx-hardening-guard-admin.php:608
 msgid "Move the sign-in page to an address of your own"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:444
+#: includes/class-doctorx-hardening-guard-admin.php:608
 msgid "Strangers who ask for wp-login.php or /wp-admin/ get \"not found\". Links that set a new password, signing out, protected posts, and everybody who is signed in keep working. So do the site's forms, the REST API, XML-RPC, scheduled jobs and WP-CLI. The new address is not shown to a stranger: a \"Log in\" link your theme prints, \"log in to reply\" and plugins that send visitors to the sign-in page keep wp-login.php, which answers them \"not found\" (people signed in, and a browser that came through the door before, are taken to the new address). Do not use it where visitors sign in themselves (a shop, a members' area, comments that need an account)."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:446
+#: includes/class-doctorx-hardening-guard-admin.php:610
 msgid "I have written the new address down"
 msgstr ""
 
 #. translators: %s: address
-#: includes/class-doctorx-hardening-guard-admin.php:449
+#: includes/class-doctorx-hardening-guard-admin.php:613
 #, php-format
 msgid "Your sign-in page: %s"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:451
+#: includes/class-doctorx-hardening-guard-admin.php:615
 msgid "Not working now: the line DOCTORX_HARDENING_NO_DOOR in wp-config.php keeps wp-login.php open."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:453
+#: includes/class-doctorx-hardening-guard-admin.php:617
 msgid "If you ever lose the address:"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:453
+#: includes/class-doctorx-hardening-guard-admin.php:617
 msgid "it was emailed to the administration address when it was set. Or have your web host add this line to wp-config.php:"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:457
+#: includes/class-doctorx-hardening-guard-admin.php:621
 msgid "Probe ban"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:457
+#: includes/class-doctorx-hardening-guard-admin.php:621
 msgid "Scanners"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:458
+#: includes/class-doctorx-hardening-guard-admin.php:622
 msgid "Ban an address that asks for scanner-only addresses"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:458
+#: includes/class-doctorx-hardening-guard-admin.php:622
 msgid ".env, .git, copies of wp-config.php, phpMyAdmin, database dumps and the like, when they are not found. The banned address gets \"forbidden\" from the whole site. Search engines and AI crawlers are not counted, nor are trusted addresses or an address an administrator signed in from."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:459
+#: includes/class-doctorx-hardening-guard-admin.php:623
 msgid "If you are ever banned yourself: sign in from another network and lift the ban below, or have your web host add this line to wp-config.php:"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:461
+#: includes/class-doctorx-hardening-guard-admin.php:625
 msgid "Different addresses within an hour"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:462
+#: includes/class-doctorx-hardening-guard-admin.php:626
 msgid "ban for days"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:464
+#: includes/class-doctorx-hardening-guard-admin.php:628
 msgid "Cloudflare"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:465
+#: includes/class-doctorx-hardening-guard-admin.php:629
 msgid "When a page changes, have Cloudflare forget it"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:465
+#: includes/class-doctorx-hardening-guard-admin.php:629
 msgid "The changed page, the home page and the feed, with the token below (it needs the \"Cache Purge\" permission). Other DoctorX plugins can ask for more addresses."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:467
+#: includes/class-doctorx-hardening-guard-admin.php:631
 msgid "Save these settings"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:486
+#: includes/class-doctorx-hardening-guard-admin.php:655
+msgid "Use the visitor's own address everywhere in Hardening"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:655
+msgid "The activity record then keeps the visitor's address behind your proxies (the proxy's address stays with each event's details), and every DoctorX plugin on this site counts visitors by the same address as the sign-in guard. A request from any other address that sends a forwarded header is not believed."
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:656
+msgid "Cloudflare's published addresses are my proxies too"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:656
+msgid "A request from one of them names its visitor in CF-Connecting-IP, which Cloudflare writes itself. Only with the box above ticked."
+msgstr ""
+
+#. translators: 1: number of address ranges, 2: a date and time
+#: includes/class-doctorx-hardening-guard-admin.php:661
+#, php-format
+msgid "Cloudflare's list: %1$d address ranges, fetched %2$s."
+msgstr ""
+
+#. translators: %d: number of address ranges
+#: includes/class-doctorx-hardening-guard-admin.php:663
+#, php-format
+msgid "Cloudflare's list: %d address ranges, the list that came with the plugin."
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:664
+msgid "Update Cloudflare's list"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:665
+msgid "The list is fetched from Cloudflare (api.cloudflare.com) only when you press the button."
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:675
+msgid "What this site sees for you now"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:676
+msgid "The request came from"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:677
+msgid "Forwarded headers it sent"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:677
+msgid "none"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:678
+msgid "Your address for Hardening"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:680
+msgid "(from the forwarded header: the request came from a proxy you named)"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:682
+msgid "(the forwarded headers were not believed: the request did not come from a proxy you named)"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:684
+msgid "(the address the request came from)"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:697
 msgid "Paused addresses"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:488
-#: includes/class-doctorx-hardening-guard-admin.php:506
+#: includes/class-doctorx-hardening-guard-admin.php:699
+#: includes/class-doctorx-hardening-guard-admin.php:717
 msgid "None."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:491
-#: includes/class-doctorx-hardening-guard-admin.php:508
+#: includes/class-doctorx-hardening-guard-admin.php:702
+#: includes/class-doctorx-hardening-guard-admin.php:719
 msgid "Address"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:491
+#: includes/class-doctorx-hardening-guard-admin.php:702
 msgid "Paused"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:491
-#: includes/class-doctorx-hardening-guard-admin.php:508
+#: includes/class-doctorx-hardening-guard-admin.php:702
+#: includes/class-doctorx-hardening-guard-admin.php:719
 msgid "Why"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:491
-#: includes/class-doctorx-hardening-guard-admin.php:494
-#: includes/class-doctorx-hardening-guard-admin.php:508
-#: includes/class-doctorx-hardening-guard-admin.php:511
+#: includes/class-doctorx-hardening-guard-admin.php:702
+#: includes/class-doctorx-hardening-guard-admin.php:705
+#: includes/class-doctorx-hardening-guard-admin.php:719
+#: includes/class-doctorx-hardening-guard-admin.php:722
 msgid "Lift"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:498
+#: includes/class-doctorx-hardening-guard-admin.php:709
 msgid "Lift every pause"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:504
+#: includes/class-doctorx-hardening-guard-admin.php:715
 msgid "Banned addresses"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:508
+#: includes/class-doctorx-hardening-guard-admin.php:719
 msgid "Banned"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:515
+#: includes/class-doctorx-hardening-guard-admin.php:726
 msgid "Lift every ban"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:521
+#: includes/class-doctorx-hardening-guard-admin.php:732
 msgid "Send them now"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:521
+#: includes/class-doctorx-hardening-guard-admin.php:732
 msgid "Send the ban list to Cloudflare (preview first)"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:522
+#: includes/class-doctorx-hardening-guard-admin.php:733
 msgid "Each banned address gets a managed challenge at Cloudflare for this site's zone (a person passes it with a click). Addresses whose ban ended are taken away again. Without the tick you only see what would change."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:527
-msgid "Cloudflare edge rules"
+#: includes/class-doctorx-hardening-guard-admin.php:747
+msgid "A host name (for example a changing address for your home) is looked up every 15 minutes, and only the address it points to now is trusted: one IPv4 and one IPv6 address at most. A lookup that finds a private address, a reserved address, an address many people share or more than one address of a kind keeps the last good address. When the name has no address of a kind any more, that address is kept until the next lookup and then no longer trusted. When lookups fail, the last good address is trusted for a day at most."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:528
-msgid "For a site whose address runs through Cloudflare. The rules stop scanners and password sprays at Cloudflare before they reach your server: they block scanner-only addresses and Google or Bing agents that Cloudflare does not verify, put a \"checking your browser\" step in front of the sign-in page, and limit sign-in attempts to 5 in 10 seconds per address. They do not touch search engines or AI crawlers that Cloudflare verifies, /.well-known/, /wp-json/, admin-ajax.php, feeds, sitemaps, caching or SEO settings, and your trusted addresses are left out of them."
+#: includes/class-doctorx-hardening-guard-admin.php:763
+msgid "DoctorX rules that still hold an old address"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:532
-msgid "A token is saved (sealed, it is not shown again)."
+#: includes/class-doctorx-hardening-guard-admin.php:764
+msgid "A trusted host name moved to another address or lost one, and these DoctorX rules at Cloudflare still leave the old address out of their block, challenge or rate limit (as DoctorX last read or wrote them). Someone else can have that address now. Apply changes only that address in each rule. With the follow box below ticked, this happens by itself."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:532
-msgid "Forget the token"
+#. translators: 1: zone name, 2: rule title, 3: old address, 4: host name
+#: includes/class-doctorx-hardening-guard-admin.php:768
+#, php-format
+msgid "%1$s, %2$s: %3$s (%4$s no longer has an address of that kind)"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:534
-msgid "A token is saved but can no longer be opened (the site's security keys changed). Save it again."
+#. translators: 1: zone name, 2: rule title, 3: old address, 4: host name, 5: new address
+#: includes/class-doctorx-hardening-guard-admin.php:770
+#, php-format
+msgid "%1$s, %2$s: %3$s (%4$s points to %5$s now)"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:536
-msgid "Your Cloudflare API token"
+#: includes/class-doctorx-hardening-guard-admin.php:775
+#: includes/class-doctorx-hardening-guard-admin.php:875
+msgid "On a network only a network administrator changes these."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:536
-msgid "Save and check"
-msgstr ""
-
-#: includes/class-doctorx-hardening-guard-admin.php:536
-msgid "Make a token at Cloudflare"
-msgstr ""
-
-#: includes/class-doctorx-hardening-guard-admin.php:536
-msgid "(opens in a new tab)"
-msgstr ""
-
-#: includes/class-doctorx-hardening-guard-admin.php:537
-msgid "Permissions it needs, for the zones it should manage: Zone → Zone → Read. Zone → Zone WAF → Edit. Zone → Firewall Services → Edit (for the ban list). Zone → Cache Purge → Purge (only for \"forget a changed page\"). Keep it to your own zones."
-msgstr ""
-
-#: includes/class-doctorx-hardening-guard-admin.php:543
-msgid "The token sees no zone."
-msgstr ""
-
-#: includes/class-doctorx-hardening-guard-admin.php:552
-msgid "Zone"
-msgstr ""
-
-#: includes/class-doctorx-hardening-guard-admin.php:556
-msgid "Host names of this site"
-msgstr ""
-
-#: includes/class-doctorx-hardening-guard-admin.php:556
-msgid "Empty: the zone's name and www. Other host names of the zone (a mail server, another app) are not touched."
-msgstr ""
-
-#: includes/class-doctorx-hardening-guard-admin.php:557
-msgid "Choices"
-msgstr ""
-
-#: includes/class-doctorx-hardening-guard-admin.php:558
-msgid "Limit sign-in posts (5 in 10 seconds per address)"
-msgstr ""
-
-#: includes/class-doctorx-hardening-guard-admin.php:558
-msgid "Cloudflare's Free plan has one rate-limit rule: a zone that uses it already keeps its own."
-msgstr ""
-
-#: includes/class-doctorx-hardening-guard-admin.php:559
-msgid "Also block xmlrpc.php"
-msgstr ""
-
-#: includes/class-doctorx-hardening-guard-admin.php:560
-msgid "Also block the wider list of probe paths (one more rule)"
-msgstr ""
-
-#: includes/class-doctorx-hardening-guard-admin.php:561
-#: includes/class-doctorx-hardening-guard-admin.php:564
+#: includes/class-doctorx-hardening-guard-admin.php:780
+#: includes/class-doctorx-hardening-guard-admin.php:950
+#: includes/class-doctorx-hardening-guard-admin.php:953
 msgid "Preview"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:563
-msgid "would add"
+#: includes/class-doctorx-hardening-guard-admin.php:796
+msgid "would take it away: it would hold no address"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:563
+#. translators: 1: the addresses the rule holds now, 2: the addresses it would hold
+#: includes/class-doctorx-hardening-guard-admin.php:798
+#, php-format
+msgid "would change %1$s to %2$s"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:802
+msgid "left alone: changed in the dashboard since DoctorX wrote it"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:805
+msgid "Nothing to change: the rules no longer hold the old address."
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:812
+#: includes/class-doctorx-hardening-guard-admin.php:910
+#: includes/class-doctorx-hardening-guard-admin.php:964
+msgid "Apply this at Cloudflare"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:812
+#: includes/class-doctorx-hardening-guard-admin.php:910
+msgid "What this changes on each zone is kept first, for that zone's Undo."
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:823
+msgid "Trusted addresses on every zone"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:824
+msgid "Tick the zones where your trusted addresses should get through. Each ticked zone gets one DoctorX rule, put first, that lets those addresses past its other custom rules, its rate limits and its managed rules. You see the difference for each zone first, and nothing changes at Cloudflare until you press Apply. Zones you do not tick are not read or changed."
+msgstr ""
+
+#. translators: %s: addresses
+#: includes/class-doctorx-hardening-guard-admin.php:826
+#, php-format
+msgid "Trusted addresses that would be sent: %s"
+msgstr ""
+
+#. translators: %s: addresses
+#: includes/class-doctorx-hardening-guard-admin.php:826
+msgid "The trusted list has no address yet: add one under \"Trusted addresses\" above."
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:829
+msgid "Zones"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:832
+msgid "(this site)"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:835
+msgid "When a trusted host name points to a new address, change it in the DoctorX rules on the ticked zones by itself"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:836
+msgid "Off until you tick it. Only that one address changes, in the DoctorX trusted-address rule and in the trusted addresses that the other DoctorX rules (block, challenge, probe paths, rate limit) leave out. This happens on the ticked zones, and on this site's own zone when DoctorX rules are applied there. The rest of each rule and every other rule stay as they are, and a rule you changed in the dashboard is left alone and noted. All these changes share one Undo point per zone. Each change is written to the activity record and shown above."
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:836
+msgid "Whoever controls the name's DNS can point it to another single address or take its address away. That changes only this one entry: a name gives no range, no private address and no address many people share."
+msgstr ""
+
+#. translators: 1: zone name, 2: HTTP status, 3: a time
+#: includes/class-doctorx-hardening-guard-admin.php:846
+#, php-format
+msgid "%1$s: Cloudflare did not let the token read the rate limiting rules (HTTP %2$d). For that zone the token needs the permission Zone → Zone WAF → Edit. DoctorX asks again by itself at %3$s, and at once when you save the token or the ticks or press Preview."
+msgstr ""
+
+#. translators: 1: zone name, 2: HTTP status, 3: a time
+#: includes/class-doctorx-hardening-guard-admin.php:848
+#, php-format
+msgid "%1$s: Cloudflare did not let the token read the custom rules (HTTP %2$d). For that zone the token needs the permission Zone → Zone WAF → Edit. DoctorX asks again by itself at %3$s, and at once when you save the token or the ticks or press Preview."
+msgstr ""
+
+#. translators: %s: zone names
+#: includes/class-doctorx-hardening-guard-admin.php:861
+#, php-format
+msgid "Not read yet: %s. DoctorX reads each of these zones once, when this screen is opened, at Save, or with the follow box ticked at the next lookup of the trusted names. Until then a followed address does not change the DoctorX rules there that it has no record of, and they are not in the list of rules that still hold an old address."
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:866
+msgid "These DoctorX rules were not as DoctorX would write them when their zone was first read (changed in the dashboard, or applied with other settings). A followed address does not change them. Apply the DoctorX rules on that zone again to have them followed."
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:873
+msgid "Save and preview"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:883
+msgid "would add (first in the zone)"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:884
+#: includes/class-doctorx-hardening-guard-admin.php:952
 msgid "would replace (it differs)"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:563
+#: includes/class-doctorx-hardening-guard-admin.php:885
+#: includes/class-doctorx-hardening-guard-admin.php:952
 msgid "already there, unchanged"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:563
+#: includes/class-doctorx-hardening-guard-admin.php:886
+msgid "nothing to send: the trusted list has no address"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:887
+msgid "would take it away: the trusted list has no address left"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:904
+msgid "The rule as it would be sent"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:916
+msgid "Cloudflare edge rules"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:917
+msgid "For a site whose address runs through Cloudflare. The rules stop scanners and password sprays at Cloudflare before they reach your server: they block scanner-only addresses and Google or Bing agents that Cloudflare does not verify, put a \"checking your browser\" step in front of the sign-in page, and limit sign-in attempts to 5 in 10 seconds per address. They do not touch search engines or AI crawlers that Cloudflare verifies, /.well-known/, /wp-json/, admin-ajax.php, feeds, sitemaps, caching or SEO settings, and your trusted addresses are left out of them."
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:921
+msgid "A token is saved (sealed, it is not shown again)."
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:921
+msgid "Forget the token"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:923
+msgid "A token is saved but can no longer be opened (the site's security keys changed). Save it again."
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:925
+msgid "Your Cloudflare API token"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:925
+msgid "Save and check"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:925
+msgid "Make a token at Cloudflare"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:925
+msgid "(opens in a new tab)"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:926
+msgid "Permissions it needs, for the zones it should manage: Zone → Zone → Read. Zone → Zone WAF → Edit. Zone → Firewall Services → Edit (for the ban list). Zone → Cache Purge → Purge (only for \"forget a changed page\"). Keep it to your own zones."
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:941
+msgid "Zone"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:945
+msgid "Host names of this site"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:945
+msgid "Empty: the zone's name and www. Other host names of the zone (a mail server, another app) are not touched."
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:946
+msgid "Choices"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:947
+msgid "Limit sign-in posts (5 in 10 seconds per address)"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:947
+msgid "Cloudflare's Free plan has one rate-limit rule: a zone that uses it already keeps its own."
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:948
+msgid "Also block xmlrpc.php"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:949
+msgid "Also block the wider list of probe paths (one more rule)"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:952
+msgid "would add"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:952
 msgid "skipped: the zone has another rate-limit rule, which stays"
 msgstr ""
 
 #. translators: 1: number of rules the zone has, 2: number of rules that are not DoctorX's
-#: includes/class-doctorx-hardening-guard-admin.php:570
+#: includes/class-doctorx-hardening-guard-admin.php:959
 #, php-format
 msgid "The zone has %1$d custom rules now, %2$d of them not DoctorX's (those stay as they are). The Free plan allows five."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:571
+#: includes/class-doctorx-hardening-guard-admin.php:960
 msgid "The rules as they would be sent"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:575
-msgid "Apply this at Cloudflare"
-msgstr ""
-
-#: includes/class-doctorx-hardening-guard-admin.php:575
+#: includes/class-doctorx-hardening-guard-admin.php:964
 msgid "What this changes is kept first, for Undo: Undo takes back only the DoctorX rules this adds or changes, and leaves every other rule, also those you add in Cloudflare's dashboard later."
 msgstr ""
 
 #. translators: 1: zone name, 2: what happened, 3: when
-#: includes/class-doctorx-hardening-guard-admin.php:587
+#: includes/class-doctorx-hardening-guard-admin.php:976
 #, php-format
 msgid "%1$s: the DoctorX rules as they were %2$s (%3$s) are kept. Undo takes back only those. Rules added in the dashboard since stay."
 msgstr ""
 
 #. translators: 1: zone name, 2: what happened, 3: when
-#: includes/class-doctorx-hardening-guard-admin.php:587
+#: includes/class-doctorx-hardening-guard-admin.php:976
+#: includes/class-doctorx-hardening-media-trees.php:1085
 msgid "Undo"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:590
+#: includes/class-doctorx-hardening-guard-admin.php:984
 msgid "Copy the DoctorX rules to another zone"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:596
+#: includes/class-doctorx-hardening-guard-admin.php:990
 msgid "to"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:600
+#: includes/class-doctorx-hardening-guard-admin.php:994
 msgid "Copy them now"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:600
+#: includes/class-doctorx-hardening-guard-admin.php:994
 msgid "Copy (preview first)"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:601
+#: includes/class-doctorx-hardening-guard-admin.php:995
 msgid "The second zone gets the DoctorX rules it does not have yet, word for word (their host names too: preview the second zone afterwards to fit them to its own). Nothing of that zone is changed or taken away."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:611
+#: includes/class-doctorx-hardening-guard-admin.php:995
+msgid "The rule for your trusted addresses is not copied: tick the zone under \"Trusted addresses on every zone\" for it."
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:1006
+msgid "The server lines need copying again."
+msgstr ""
+
+#. translators: 1: host name, 2: internet address
+#: includes/class-doctorx-hardening-guard-admin.php:1010
+#, php-format
+msgid "%1$s no longer makes %2$s trusted, and the lines you last saw or copied still hold it."
+msgstr ""
+
+#. translators: 1: host name, 2: new address, 3: old address
+#: includes/class-doctorx-hardening-guard-admin.php:1014
+#, php-format
+msgid "%1$s now points to %2$s, and the lines you last saw or copied hold %3$s."
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:1016
+msgid "The web server reads only the lines it has, so it does not know of the change yet. The new lines are below: copy them (or download them) and give them to your web host again."
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:1020
+msgid "The new lines are in place"
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard-admin.php:1031
 msgid "Lines for your web server"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:612
+#: includes/class-doctorx-hardening-guard-admin.php:1032
 msgid "WordPress cannot change the web server itself. Choose what you want, then copy the lines (or download them) and give them to your web host. Each piece says how to undo it. Nothing here turns away a search engine or an AI assistant."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:613
+#: includes/class-doctorx-hardening-guard-admin.php:1034
 msgid "Pieces"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:617
+#: includes/class-doctorx-hardening-guard-admin.php:1038
 msgid "Show the lines"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:621
+#: includes/class-doctorx-hardening-guard-admin.php:1042
 msgid "nginx: in the http { } block"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:622
+#: includes/class-doctorx-hardening-guard-admin.php:1043
 msgid "nginx: in this site's server { } block"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:623
+#: includes/class-doctorx-hardening-guard-admin.php:1044
 msgid "Apache: at the top of the site's .htaccess"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:624
+#: includes/class-doctorx-hardening-guard-admin.php:1045
 msgid "Apache: wp-content/uploads/.htaccess"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard-admin.php:627
+#: includes/class-doctorx-hardening-guard-admin.php:1048
 msgid "wp-config.php"
 msgstr ""
 
 #. translators: %s: file name
-#: includes/class-doctorx-hardening-guard-admin.php:645
+#: includes/class-doctorx-hardening-guard-admin.php:1066
 #, php-format
 msgid "Download %s"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard.php:184
+#: includes/class-doctorx-hardening-guard.php:245
+msgid "This website is set up not to send to outside services, so Cloudflare's list was not fetched. The list before is kept."
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard.php:247
+msgid "Cloudflare's list did not look right, so it was not kept. The list before is kept."
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard.php:250
+msgid "Cloudflare's list could not be fetched just now. The list before is kept."
+msgstr ""
+
+#: includes/class-doctorx-hardening-guard.php:295
 msgid "Hardening: password-guess lockout"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard.php:184
+#: includes/class-doctorx-hardening-guard.php:295
 msgid "Off: an address may keep guessing passwords. Addresses paused now can sign in again."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard.php:185
+#: includes/class-doctorx-hardening-guard.php:296
 msgid "Hardening: probe ban"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard.php:185
+#: includes/class-doctorx-hardening-guard.php:296
 msgid "Off: scanners are no longer banned, and banned addresses are let in again."
 msgstr ""
 
 #. translators: %s: "until 4:31 pm (about 14 mins from now)"
-#: includes/class-doctorx-hardening-guard.php:623
+#: includes/class-doctorx-hardening-guard.php:772
 #, php-format
 msgid "<strong>Error:</strong> Signing in from your internet address is paused %s, after too many failed tries. If this is your own site, the site's administrator can lift the pause."
 msgstr ""
 
 #. translators: %s: the name that was typed (cut short)
-#: includes/class-doctorx-hardening-guard.php:664
+#: includes/class-doctorx-hardening-guard.php:813
 #, php-format
 msgid "tried a name that is not an account here (%s)"
 msgstr ""
 
 #. translators: 1: number of failed sign-ins, 2: number of hours
-#: includes/class-doctorx-hardening-guard.php:667
+#: includes/class-doctorx-hardening-guard.php:816
 #, php-format
 msgid "%1$d failed sign-ins in %2$d hours"
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard.php:732
+#: includes/class-doctorx-hardening-guard.php:881
 msgid "<strong>Error:</strong> That name or password is not right."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard.php:738
+#: includes/class-doctorx-hardening-guard.php:887
 msgid "If that name or email address belongs to an account here, a link to set a new password is on its way to the account's email address."
 msgstr ""
 
-#: includes/class-doctorx-hardening-guard.php:889
+#: includes/class-doctorx-hardening-guard.php:1038
 msgid "Set it up now"
 msgstr ""
 
 #. translators: 1: a date, 2: link
-#: includes/class-doctorx-hardening-guard.php:892
+#: includes/class-doctorx-hardening-guard.php:1041
 #, php-format
 msgid "Two-step sign-in is required for your account from %1$s. After that date every screen of the dashboard opens the set-up screen first. It takes about two minutes with an authenticator app on your phone. %2$s."
 msgstr ""
 
 #. translators: %s: link
-#: includes/class-doctorx-hardening-guard.php:894
+#: includes/class-doctorx-hardening-guard.php:1043
 #, php-format
 msgid "Two-step sign-in is required for your account. Until it is set up, every screen of the dashboard opens the set-up screen first. %s."
 msgstr ""
@@ -3571,30 +4449,277 @@ msgstr ""
 msgid "Your sign-in code for %2$s is %1$s. It works once, for ten minutes. If you did not just sign in, somebody knows your password: change it now."
 msgstr ""
 
-#: includes/class-doctorx-hardening-mail-code.php:105
+#: includes/class-doctorx-hardening-mail-code.php:108
 msgid "Your sign-in code"
 msgstr ""
 
-#: includes/class-doctorx-hardening-mail-code.php:109
+#: includes/class-doctorx-hardening-mail-code.php:112
 msgid "The code could not be sent. Use your authenticator app or a backup code."
 msgstr ""
 
-#: includes/class-doctorx-hardening-mail-code.php:112
+#: includes/class-doctorx-hardening-mail-code.php:115
 msgid "A code of eight digits is on its way to your mobile phone by text. Type it below."
 msgstr ""
 
 #. translators: %s: the account's email address, partly hidden
-#: includes/class-doctorx-hardening-mail-code.php:115
+#: includes/class-doctorx-hardening-mail-code.php:118
 #, php-format
 msgid "A code of eight digits is on its way to %s. Type it below."
 msgstr ""
 
-#: includes/class-doctorx-hardening-mail-code.php:161
+#: includes/class-doctorx-hardening-mail-code.php:164
 msgid "Email me a code instead"
 msgstr ""
 
-#: includes/class-doctorx-hardening-mail-code.php:163
+#: includes/class-doctorx-hardening-mail-code.php:166
 msgid "Text me a code"
+msgstr ""
+
+#: includes/class-doctorx-hardening-media-trees.php:852
+msgid "Wordfence is not active, so nothing was changed."
+msgstr ""
+
+#: includes/class-doctorx-hardening-media-trees.php:856
+msgid "There is no folder to skip: nothing was changed."
+msgstr ""
+
+#: includes/class-doctorx-hardening-media-trees.php:859
+msgid "Nothing was changed: it is not proven that PHP cannot run in these folders. Switch on the \"No PHP in uploads\" rule first, then press \"Check again\"."
+msgstr ""
+
+#: includes/class-doctorx-hardening-media-trees.php:886
+msgid "Wordfence did not keep the new list, so nothing was changed."
+msgstr ""
+
+#. translators: %s: folder names
+#: includes/class-doctorx-hardening-media-trees.php:900
+#, php-format
+msgid "Wordfence's scan now skips: %s. Your other lines in its list are as they were. Undo puts the list back."
+msgstr ""
+
+#: includes/class-doctorx-hardening-media-trees.php:917
+msgid "There is nothing to undo."
+msgstr ""
+
+#: includes/class-doctorx-hardening-media-trees.php:920
+msgid "Wordfence is not active, so its list cannot be put back now. Undo stays here for when it is."
+msgstr ""
+
+#: includes/class-doctorx-hardening-media-trees.php:938
+msgid "Wordfence's list of what its scan skips is back as it was."
+msgstr ""
+
+#: includes/class-doctorx-hardening-media-trees.php:954
+msgid "Wordfence is not active, so nothing was checked."
+msgstr ""
+
+#: includes/class-doctorx-hardening-media-trees.php:959
+msgid "No folder needs skipping."
+msgstr ""
+
+#: includes/class-doctorx-hardening-media-trees.php:963
+msgid "Checked: a test file in these folders was run by the server: PHP runs there. Switch on the \"No PHP in uploads\" rule first (and undo the skipping, if Wordfence skips them already)."
+msgstr ""
+
+#: includes/class-doctorx-hardening-media-trees.php:968
+msgid "Checked: PHP does not run in these folders. The button to skip them in Wordfence's scan is below."
+msgstr ""
+
+#: includes/class-doctorx-hardening-media-trees.php:971
+msgid "Checked: PHP still does not run in the folders Wordfence skips."
+msgstr ""
+
+#. translators: 1: folders checked now, 2: all folders
+#: includes/class-doctorx-hardening-media-trees.php:975
+#, php-format
+msgid "Checked %1$d of %2$d folders: PHP does not run in them. Press \"Check again\" for the others."
+msgstr ""
+
+#: includes/class-doctorx-hardening-media-trees.php:977
+msgid "Checked, but the test could not tell whether PHP runs in the folders Wordfence skips (the fetch did not reach them on this server, or was asked for a password)."
+msgstr ""
+
+#: includes/class-doctorx-hardening-media-trees.php:977
+msgid "Checked, but the test could not tell whether PHP runs in these folders (the fetch did not reach them on this server, or was asked for a password). The button stays hidden."
+msgstr ""
+
+#. translators: %s: folder names
+#: includes/class-doctorx-hardening-media-trees.php:1008
+#, php-format
+msgid "Wordfence's scan and very large folders of pictures: %s"
+msgstr ""
+
+#: includes/class-doctorx-hardening-media-trees.php:1009
+msgid "Wordfence's scan walks every folder under uploads and keeps what it has walked in memory. These folders hold a very large number of folders of pictures, so the scan can run out of memory and stop without finishing. Skipping them in Wordfence's scan avoids that."
+msgstr ""
+
+#: includes/class-doctorx-hardening-media-trees.php:1010
+msgid "What you give up: nothing in these folders is looked at by the scan any more. A .php or .htaccess file put there, or a page made to trick people, would not be flagged. That is safe only because PHP cannot run in uploads on this site: a .php file there is refused, never run. One limit: on Apache that reads .htaccess files, an .htaccess put into a skipped folder could switch PHP back on there, and the scan would no longer see it. The rule in the server's own settings (not an .htaccess in uploads) is what holds, and an edge firewall (Cloudflare, say) that refuses .php can make the test say \"refused\" while the server behind it would run PHP."
+msgstr ""
+
+#: includes/class-doctorx-hardening-media-trees.php:1016
+msgid "Test files put in each folder (.php, .phtml, .phar) were refused, so the button below can add these lines to Wordfence's \"Exclude files from scan\" list (your other lines stay as they are, and Undo puts the list back):"
+msgstr ""
+
+#: includes/class-doctorx-hardening-media-trees.php:1017
+msgid "Skip these folders in Wordfence's scan"
+msgstr ""
+
+#: includes/class-doctorx-hardening-media-trees.php:1027
+msgid "A test .php file in these folders was run by the server: PHP runs in uploads on this site."
+msgstr ""
+
+#: includes/class-doctorx-hardening-media-trees.php:1031
+msgid "First make sure PHP cannot run in uploads: switch on the \"No PHP in uploads\" rule (under \"Server rules\" on the Sign-in and server tab, put in place by you or your web host), then press \"Check again\". It puts small test files in each folder, fetches them as a visitor and deletes them at once. The button to skip the folders shows once every test file is refused."
+msgstr ""
+
+#: includes/class-doctorx-hardening-media-trees.php:1032
+#: includes/class-doctorx-hardening-media-trees.php:1082
+msgid "Check again"
+msgstr ""
+
+#: includes/class-doctorx-hardening-media-trees.php:1062
+msgid "Wordfence's scan and large folders of pictures"
+msgstr ""
+
+#: includes/class-doctorx-hardening-media-trees.php:1066
+msgid "See the note at the top of this page."
+msgstr ""
+
+#. translators: 1: folder names, 2: date
+#: includes/class-doctorx-hardening-media-trees.php:1071
+#, php-format
+msgid "Wordfence's scan skips %1$s (added by this plugin on %2$s). Nothing in them is looked at by the scan."
+msgstr ""
+
+#. translators: %s: folder name
+#: includes/class-doctorx-hardening-media-trees.php:1076
+#, php-format
+msgid "Problem: the last test found that PHP runs in %s, which Wordfence skips. Put the \"No PHP in uploads\" rule in place, or press Undo."
+msgstr ""
+
+#: includes/class-doctorx-hardening-media-trees.php:1080
+msgid "The test that PHP cannot run in the skipped folders is more than 7 days old (or could not tell). Press \"Check again\" to test them now."
+msgstr ""
+
+#: includes/class-doctorx-hardening-places.php:146
+msgid "To count where visitors come from, this site looks up the city and the country of your IP address in a city database kept on its own server. Only the city and the country are counted, per day, for 31 days. Your IP address is not kept, and nothing that names you. To count you once a day, your browser keeps a cookie (drxh_counted) that holds only the date, for up to two days."
+msgstr ""
+
+#: includes/class-doctorx-hardening-places.php:203
+msgid "This website is set up not to send to outside services, so the city database was not downloaded. The file before is kept."
+msgstr ""
+
+#: includes/class-doctorx-hardening-places.php:208
+msgid "The folder for the city database could not be made in the uploads folder. The file before is kept."
+msgstr ""
+
+#: includes/class-doctorx-hardening-places.php:223
+msgid "The city database could not be downloaded just now. The file before is kept."
+msgstr ""
+
+#: includes/class-doctorx-hardening-places.php:228
+msgid "There is not enough room on the server for the city database. The file before is kept."
+msgstr ""
+
+#: includes/class-doctorx-hardening-places.php:240
+msgid "The city database that came back did not look right (broken or cut short), so it was not kept. The file before is kept."
+msgstr ""
+
+#: includes/class-doctorx-hardening-places.php:751
+msgid "Unknown"
+msgstr ""
+
+#. translators: 1: a city, 2: its country
+#: includes/class-doctorx-hardening-places.php:763
+#, php-format
+msgid "%1$s, %2$s"
+msgstr ""
+
+#: includes/class-doctorx-hardening-places.php:834
+msgid "Counting where visitors come from is on."
+msgstr ""
+
+#: includes/class-doctorx-hardening-places.php:834
+msgid "Counting where visitors come from is off. The counts so far are kept until you delete them."
+msgstr ""
+
+#: includes/class-doctorx-hardening-places.php:843
+msgid "The city database was downloaded and is in use."
+msgstr ""
+
+#: includes/class-doctorx-hardening-places.php:852
+msgid "The city database and every count were deleted. Counting is off."
+msgstr ""
+
+#: includes/class-doctorx-hardening-places.php:868
+msgid "The top cities and countries of your visitors over the last 7 and 30 days, placed by each visitor's address in a free city database kept on your server."
+msgstr ""
+
+#: includes/class-doctorx-hardening-places.php:869
+msgid "What is kept:"
+msgstr ""
+
+#: includes/class-doctorx-hardening-places.php:869
+msgid "only the city and the country, counted per day, for 31 days. No address, no visitor record and nothing that names a person is kept. To count each visitor once a day, the browser keeps a small cookie that holds only the date. Search engines and other known crawlers, and the site's own requests, are not counted."
+msgstr ""
+
+#: includes/class-doctorx-hardening-places.php:874
+msgid "Count where visitors come from"
+msgstr ""
+
+#: includes/class-doctorx-hardening-places.php:878
+msgid "The city database"
+msgstr ""
+
+#. translators: 1: date and time of the download, 2: size of the file, such as 121 MB
+#: includes/class-doctorx-hardening-places.php:881
+#, php-format
+msgid "Downloaded %1$s (%2$s). It is updated only when you press the button again. DB-IP publishes a new one each month."
+msgstr ""
+
+#: includes/class-doctorx-hardening-places.php:883
+msgid "Not downloaded yet. Nothing is counted until it is. The button downloads DB-IP's free \"IP to City Lite\" file (about 120 MB) from download.db-ip.com into your uploads folder, in a folder closed to the web. DB-IP gives it under the CC BY 4.0 licence, which asks for the credit line below."
+msgstr ""
+
+#: includes/class-doctorx-hardening-places.php:888
+msgid "Update the city database"
+msgstr ""
+
+#: includes/class-doctorx-hardening-places.php:888
+msgid "Download the city database"
+msgstr ""
+
+#: includes/class-doctorx-hardening-places.php:894
+msgid "Top cities"
+msgstr ""
+
+#: includes/class-doctorx-hardening-places.php:894
+msgid "Top countries"
+msgstr ""
+
+#: includes/class-doctorx-hardening-places.php:899
+msgid "No visitors counted yet."
+msgstr ""
+
+#. translators: 1: visitors in the last 7 days, 2: visitors in the last 30 days
+#: includes/class-doctorx-hardening-places.php:911
+#, php-format
+msgid "Visitors counted: %1$s in the last 7 days, %2$s in the last 30 days."
+msgstr ""
+
+#: includes/class-doctorx-hardening-places.php:912
+msgid "Each page asks your site once a day to count the visitor, so pages served from a page cache are counted too. A visitor whose browser runs no scripts is not counted, and one whose browser refuses cookies is counted at each page."
+msgstr ""
+
+#. translators: %s: link to DB-IP
+#: includes/class-doctorx-hardening-places.php:914
+#, php-format
+msgid "IP Geolocation by %s (IP to City Lite, licensed under CC BY 4.0)."
+msgstr ""
+
+#: includes/class-doctorx-hardening-places.php:920
+msgid "Delete the city database and the counts"
 msgstr ""
 
 #. translators: 1: how many, 2: the last address asked for
@@ -3683,119 +4808,119 @@ msgstr ""
 msgid "The answer for %1$s was an error (number %2$d), not the file. Many web servers refuse every address that has \"/.\" in it before WordPress is asked. Ask your web host to let /.well-known/security.txt through to WordPress."
 msgstr ""
 
-#: includes/class-doctorx-hardening-self-check.php:95
+#: includes/class-doctorx-hardening-self-check.php:101
 msgid "You do not have permission to do this."
 msgstr ""
 
 #. translators: %s: the error message
-#: includes/class-doctorx-hardening-self-check.php:354
+#: includes/class-doctorx-hardening-self-check.php:360
 #, php-format
 msgid "This site could not reach its own address (%s), so the daily self-check of private folders and shared caching was skipped. Many hosts block a site from calling itself; nothing was changed."
 msgstr ""
 
-#: includes/class-doctorx-hardening-self-check.php:373
+#: includes/class-doctorx-hardening-self-check.php:379
 msgid "Your proxy or CDN caches by address alone: a private answer fetched with a cookie was given to a visitor without one. Switch off \"cache assets\" or \"cache everything\" for files that need a sign-in or a cookie (or have it respect Cache-Control: private and no-store)."
 msgstr ""
 
-#: includes/class-doctorx-hardening-self-check.php:381
+#: includes/class-doctorx-hardening-self-check.php:387
 msgid "A private answer was not given to a visitor without the cookie."
 msgstr ""
 
-#: includes/class-doctorx-hardening-self-check.php:383
+#: includes/class-doctorx-hardening-self-check.php:389
 msgid "The private probe did not reach WordPress (a cache or the server answered first), so shared caching could not be checked."
 msgstr ""
 
 #. translators: %d: number of problems
-#: includes/class-doctorx-hardening-self-check.php:682
+#: includes/class-doctorx-hardening-self-check.php:735
 #, php-format
 msgid "The daily self-check found %d problem. See \"Self-check\" on the Sign-in and server tab."
 msgid_plural "The daily self-check found %d problems. See \"Self-check\" on the Sign-in and server tab."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-doctorx-hardening-self-check.php:689
+#: includes/class-doctorx-hardening-self-check.php:742
 msgid "Self-check"
 msgstr ""
 
-#: includes/class-doctorx-hardening-self-check.php:690
+#: includes/class-doctorx-hardening-self-check.php:743
 msgid "Once a day the site asks itself two things over its own address, as a visitor would: do the private folders of your DoctorX products refuse the web, and does a proxy or CDN in front of the site give one person's private answer to the next visitor? It only reads: nothing on the server or at Cloudflare is changed. The small probe file it puts in each private folder is deleted at once."
 msgstr ""
 
-#: includes/class-doctorx-hardening-self-check.php:692
+#: includes/class-doctorx-hardening-self-check.php:745
 msgid "Switched off on this site by other code (the filter doctorx_hardening_self_check)."
 msgstr ""
 
-#: includes/class-doctorx-hardening-self-check.php:694
+#: includes/class-doctorx-hardening-self-check.php:747
 msgid "Not run yet. It runs with the daily job, or now with the button below."
 msgstr ""
 
 #. translators: %s: date and time
-#: includes/class-doctorx-hardening-self-check.php:697
+#: includes/class-doctorx-hardening-self-check.php:750
 #, php-format
 msgid "Last run: %s."
 msgstr ""
 
-#: includes/class-doctorx-hardening-self-check.php:707
+#: includes/class-doctorx-hardening-self-check.php:761
 msgid "Check now"
 msgstr ""
 
-#: includes/class-doctorx-hardening-self-check.php:713
+#: includes/class-doctorx-hardening-self-check.php:767
 msgid "Shared caching"
 msgstr ""
 
-#: includes/class-doctorx-hardening-self-check.php:714
+#: includes/class-doctorx-hardening-self-check.php:768
 msgid "Problem:"
 msgstr ""
 
 #. translators: %s: Cloudflare's answer
-#: includes/class-doctorx-hardening-self-check.php:718
+#: includes/class-doctorx-hardening-self-check.php:772
 #, php-format
 msgid "The Cloudflare cache rules could not be read with the saved token (%s). It needs the \"Cache Rules: Read\" permission for that."
 msgstr ""
 
-#: includes/class-doctorx-hardening-self-check.php:720
+#: includes/class-doctorx-hardening-self-check.php:774
 msgid "Cloudflare cache rules of this zone that make answers cacheable (read only, for you to look at):"
 msgstr ""
 
-#: includes/class-doctorx-hardening-self-check.php:726
+#: includes/class-doctorx-hardening-self-check.php:780
 msgid "The Cloudflare zone has no cache rule that makes answers cacheable."
 msgstr ""
 
-#: includes/class-doctorx-hardening-self-check.php:733
+#: includes/class-doctorx-hardening-self-check.php:787
 msgid "Private folders"
 msgstr ""
 
-#: includes/class-doctorx-hardening-self-check.php:735
+#: includes/class-doctorx-hardening-self-check.php:789
 msgid "No private folders were found under uploads."
 msgstr ""
 
 #. translators: %s: folder address
-#: includes/class-doctorx-hardening-self-check.php:743
+#: includes/class-doctorx-hardening-self-check.php:797
 #, php-format
 msgid "Open to the web: %s"
 msgstr ""
 
 #. translators: %s: folder address
-#: includes/class-doctorx-hardening-self-check.php:743
+#: includes/class-doctorx-hardening-self-check.php:797
 msgid "A file put there was fetched by a visitor. Have your web host add these lines, then reload the web server:"
 msgstr ""
 
-#: includes/class-doctorx-hardening-self-check.php:744
+#: includes/class-doctorx-hardening-self-check.php:798
 msgid "nginx (in this site's server { } block):"
 msgstr ""
 
-#: includes/class-doctorx-hardening-self-check.php:745
+#: includes/class-doctorx-hardening-self-check.php:799
 msgid "Apache (in the server's own settings, when .htaccess files are not read):"
 msgstr ""
 
 #. translators: 1: folder address, 2: HTTP status
-#: includes/class-doctorx-hardening-self-check.php:748
+#: includes/class-doctorx-hardening-self-check.php:802
 #, php-format
 msgid "Closed: %1$s (answered %2$d)."
 msgstr ""
 
 #. translators: %s: folder address
-#: includes/class-doctorx-hardening-self-check.php:751
+#: includes/class-doctorx-hardening-self-check.php:805
 #, php-format
 msgid "Could not tell: %s."
 msgstr ""
@@ -3896,12 +5021,115 @@ msgstr ""
 msgid "Your browser asked this site for a great many pages in a short time. Please wait a minute and try again."
 msgstr ""
 
-#: includes/class-doctorx-hardening-server-rules.php:289
-msgid "Back in a few minutes"
+#: includes/class-doctorx-hardening-trusted-names.php:581
+msgid "Every 15 minutes (DoctorX Hardening trusted names)"
 msgstr ""
 
-#: includes/class-doctorx-hardening-server-rules.php:289
-msgid "This site is taking a short break while something is put right. Please try again in a few minutes. Nothing you sent us is lost."
+#. translators: %s: host name
+#: includes/class-doctorx-hardening-trusted-names.php:607
+#, php-format
+msgid "%s: not looked up yet. Until it is, it makes no address trusted."
+msgstr ""
+
+#. translators: 1: host name, 2: one internet address, or two joined by "and", 3: how long ago
+#: includes/class-doctorx-hardening-trusted-names.php:612
+#, php-format
+msgid "%1$s points to %2$s, which is trusted now (last looked up: %3$s)."
+msgstr ""
+
+#. translators: 1: host name, 2: one internet address, or two joined by "and", 3: how long ago
+#. translators: %s: one internet address, or two joined by "and"
+#: includes/class-doctorx-hardening-trusted-names.php:612
+#: includes/class-doctorx-hardening-trusted-names.php:629
+#: includes/class-doctorx-hardening-trusted-names.php:647
+msgid "and"
+msgstr ""
+
+#. translators: %s: host name
+#: includes/class-doctorx-hardening-trusted-names.php:615
+#, php-format
+msgid "%s has no good address now, so it makes no address trusted."
+msgstr ""
+
+#: includes/class-doctorx-hardening-trusted-names.php:618
+msgid "The last lookup failed or found no address."
+msgstr ""
+
+#: includes/class-doctorx-hardening-trusted-names.php:619
+msgid "The last lookup found no address of this kind."
+msgstr ""
+
+#: includes/class-doctorx-hardening-trusted-names.php:620
+msgid "The last lookup found more than one address, and a name may make only one address of each kind trusted."
+msgstr ""
+
+#: includes/class-doctorx-hardening-trusted-names.php:621
+msgid "The last lookup found a private address, which is not trusted from a name."
+msgstr ""
+
+#: includes/class-doctorx-hardening-trusted-names.php:622
+msgid "The last lookup found a reserved address, which is not trusted from a name."
+msgstr ""
+
+#: includes/class-doctorx-hardening-trusted-names.php:623
+msgid "The last lookup found an address that many people share (one of Cloudflare's or this website's own), which is not trusted from a name."
+msgstr ""
+
+#. translators: %s: one internet address, or two joined by "and"
+#: includes/class-doctorx-hardening-trusted-names.php:629
+#, php-format
+msgid "No lookup has answered for more than a day, so its last address %s is no longer trusted. It is trusted again when a lookup finds it."
+msgstr ""
+
+#: includes/class-doctorx-hardening-trusted-names.php:635
+msgid "IPv4"
+msgstr ""
+
+#: includes/class-doctorx-hardening-trusted-names.php:635
+msgid "IPv6"
+msgstr ""
+
+#. translators: %s: internet address
+#: includes/class-doctorx-hardening-trusted-names.php:638
+#, php-format
+msgid "Two lookups in a row found no address of this kind, so %s is no longer trusted."
+msgstr ""
+
+#. translators: %s: one internet address, or two joined by "and"
+#. translators: %s: internet address
+#: includes/class-doctorx-hardening-trusted-names.php:647
+#: includes/class-doctorx-hardening-trusted-names.php:653
+#, php-format
+msgid "The last good address, %s, is kept."
+msgstr ""
+
+#. translators: %s: one internet address, or two joined by "and"
+#: includes/class-doctorx-hardening-trusted-names.php:647
+msgid "While lookups fail, it is kept for a day at most."
+msgstr ""
+
+#. translators: %s: internet address
+#: includes/class-doctorx-hardening-trusted-names.php:650
+#, php-format
+msgid "The last good address, %s, is kept until the next lookup. If that one finds none either, it is no longer trusted."
+msgstr ""
+
+#: includes/class-doctorx-hardening-trusted-names.php:655
+msgid "Nothing is trusted from it until a lookup finds one public address."
+msgstr ""
+
+#. translators: 1: old address, 2: new address, 3: how long ago
+#: includes/class-doctorx-hardening-trusted-names.php:662
+#, php-format
+msgid "It changed from %1$s to %2$s (%3$s). The old address is no longer trusted."
+msgstr ""
+
+#: includes/class-doctorx-hardening-trusted-names.php:664
+msgid "Cloudflare:"
+msgstr ""
+
+#: includes/class-doctorx-hardening-trusted-names.php:668
+msgid "Cloudflare refused the change on a zone. It is asked again at a later lookup."
 msgstr ""
 
 #: includes/class-doctorx-hardening-two-step.php:120
@@ -4393,4 +5621,47 @@ msgstr ""
 
 #: includes/class-doctorx-hardening.php:229
 msgid "It was switched off for everybody in the site's settings."
+msgstr ""
+
+#: includes/site-gone.php:96
+msgid "Its activity record and the notes kept on accounts for that site go."
+msgstr ""
+
+#: includes/site-gone.php:308
+msgid "DoctorX Hardening: data of deleted sites"
+msgstr ""
+
+#. translators: %d: the ID of a deleted site
+#: includes/site-gone.php:315
+#, php-format
+msgid "Site %d was deleted while this plugin was not running there, so its data of that site is still in the database."
+msgstr ""
+
+#: includes/site-gone.php:318
+msgid "Remove them"
+msgstr ""
+
+#. translators: 1: the ID of a deleted site, 2: what this plugin keeps of it
+#: includes/site-gone.php:324
+#, php-format
+msgid "Kept of site %1$d: %2$s"
+msgstr ""
+
+#. translators: %s: a date
+#: includes/site-gone.php:326
+#, php-format
+msgid "They are kept until %s."
+msgstr ""
+
+#: includes/site-gone.php:330
+#: includes/site-gone.php:332
+msgid "Remove the kept records"
+msgstr ""
+
+#: includes/site-gone.php:332
+msgid "The button works once that date is past."
+msgstr ""
+
+#: includes/site-gone.php:344
+msgid "Only a network admin may remove the data of a deleted site."
 msgstr ""

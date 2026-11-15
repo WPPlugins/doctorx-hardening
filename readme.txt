@@ -4,7 +4,7 @@ Tags: security, two-factor authentication, activity log, user enumeration, secur
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.7.5
+Stable tag: 0.15.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 
@@ -30,16 +30,21 @@ Each one has its own on/off switch under Settings → Hardening.
 
 These are all off until you switch them on. Each one says how to undo it.
 
-* **Lock out password guessers.** An internet address that gets the password wrong 5 times in a day cannot sign in for 30 days. You choose addresses that are never locked out, such as your office.
+* **Lock out password guessers.** An internet address that gets the password wrong 5 times in a day cannot sign in for 30 days. You choose addresses that are not locked out, such as your office.
 * **Require two-step sign-in** for the roles you choose, such as administrators, from a date you pick.
 * **Email a code** to someone who does not have their phone with them.
 * **Close little-used doors:** XML-RPC (an old way for apps to sign in), app passwords, and the WordPress version number shown in your pages.
 * **Hide your sign-in page** at an address only you know. Not for shops or member sites, where visitors sign in themselves.
-* **Block scanners.** A visitor who asks for secret files that only hacking tools look for is blocked from the whole site for 7 days. Search engines are never blocked.
+* **Block scanners.** A visitor who asks for secret files that only hacking tools look for is blocked from the whole site for 7 days. Search engines are not blocked.
 * **Activity record.** See who signed in, who failed to, and who changed posts, pages, plugins, settings or users, and when. Get an email, Slack, Teams, Discord or Telegram alert when something important happens.
 * **security.txt.** A small standard file that tells someone who finds a security problem on your site how to reach you.
 * **Cloudflare rules,** if your site uses Cloudflare. Add ready made blocking rules with one button and take them away with another.
 * **Ready made lines for your web server,** for you or your web host to copy in.
+* **A down page for every site of a network.** Set the wording and look once for the network, or per site. Each site's page is written to a small file the web server shows while PHP cannot answer. WordPress shows the same page while the database cannot answer, unless the site already has a db-error.php of its own. The screen shows whether each site's file is current.
+* **The visitor's own address behind your proxies.** Name the proxies your site sits behind (Cloudflare's published addresses, kept current with an Update button, or your host's own proxy). Only requests from them may say who the visitor is. Every limit and the activity record then use that address, and the screen shows the address your site sees for you.
+* **Content policy reports.** See what a content policy would block, in report-only form (nothing is blocked). A table on Settings → Hardening groups the reports and suggests what to add, such as "add https://example.com to script-src". No visitor address is kept, and reports go after 30 days.
+* **Where visitors come from.** See the top cities and countries of your visitors over the last 7 and 30 days. It uses DB-IP's free city file, which you download with a button. Only a count per city and day is kept, and nothing that names a person.
+* **Very large picture folders and Wordfence.** If Wordfence's scan runs out of memory on a very large folder of pictures, the screen offers to leave that folder out of the scan, once a test shows that PHP cannot run there.
 
 = What it does not do =
 
@@ -82,6 +87,7 @@ The fine print, so that nobody relies on more than is there:
 * **The phone app's secret key** is stored encrypted with your site's security keys. If your host changes those keys, everybody sets two-step sign-in up again (backup codes still work to get in).
 * **security.txt** is a notice, not a lock. It makes it easy for an honest person to reach you.
 * **The password-guess lockout** counts by internet address. Many people can share one address, such as an office, and a lockout holds for all of them. That is why you can list trusted addresses, and why an address an administrator used is only ever paused for an hour. A site behind a proxy or Cloudflare must name it in the settings, or every visitor looks like the same address.
+* **The trusted list** can hold the name of a home connection whose address changes. The site checks the name every 15 minutes and trusts only the address it points to now.
 * **The hidden sign-in page** hides the page. It is not a lock. Anyone who learns the address can still try, and the lockout and phone code still apply.
 * **The scanner block** only sees requests that reach WordPress. Your web server may answer some of them first. The web server lines and Cloudflare rules cover those.
 * **A code by email** is weaker than the phone app. Whoever has both the password and the email account gets in.
@@ -181,9 +187,21 @@ It was emailed to the site's administration address when it was set. Otherwise r
 
 No part of it changes what visitors, search engines or AI assistants read on your pages. The probe ban does not count a crawler. The Cloudflare rules leave every crawler Cloudflare verifies alone. The server lines do not name a crawler to turn away. "Hide the WordPress version" changes a few characters in the addresses of WordPress's own script files, nothing that is read.
 
+= What do content policy reports keep, and can they break my pages? =
+
+They keep the day, the kind of thing that would have been blocked (the directive, such as script-src), the website it came from (only its origin, such as https://example.com), the path of the page without anything after a question mark, the browser family (such as Chrome or Firefox) and a count. They do not keep a visitor's address or full browser details, and each row goes after 30 days. The header is the report-only kind, so browsers load and run everything on the page as before. The report address takes only the shapes browsers send, small bodies and a limited number of reports a minute from one address. On a site with HTTPS, browsers send reports in small batches, about a minute after the page was seen. Switch it off on Settings → Hardening, Content policy reports, and pages made from then on carry no header. Pages kept by WP Super Cache, W3 Total Cache or LiteSpeed Cache are cleared at the same time. Clear any other page cache yourself.
+
+= Wordfence's scan runs out of memory on my site. Can this help? =
+
+When uploads holds a very large tree of picture folders (a feed's listing photos, say), Wordfence's scan walks every one of those folders and keeps what it walked in memory. On a big tree it can run out of memory and stop without finishing. With Wordfence active, this plugin looks once a day (and on its own screens) for top-level folders of uploads with 20,000 folders or more below them. The look stops counting at that number and stops after about one second in all, so it does not walk a big tree itself. The media library's year folders are not offered (nor, on a multisite network, the folders of its other sites). Other plugins can name their own picture folders with the filter `doctorx_hardening_static_media_folders`.
+
+The screen then says what happens, what skipping gives up and why that is safe only when PHP cannot run in uploads. What you give up: nothing in those folders is looked at by the scan any more, so a .php or .htaccess file put there, or a page made to trick people, would not be flagged. Before the button "Skip these folders in Wordfence's scan" shows, press "Check again". It puts small test files in each folder (a plain .txt, and a .php, a .phtml and a .phar), fetches them as a visitor and deletes them at once. The .txt must come back first, which proves the fetch reached that folder on this server. Then each test file must be refused (or shown as text, not run). The files are fetched from this site's own server. When uploads is served from another address (a CDN, or "Full URL path to files"), the test uses the site's own address instead, and uploads kept outside the WordPress folder cannot be tested. A password in front of the site, a firewall page or another server answering can not tell, and the button stays hidden. A firewall in front of the server that refuses .php (a Cloudflare rule, say) can make the test say "refused" while the server behind it would run PHP: the server's own rule is what matters. On Apache that reads .htaccess files, an .htaccess put into a skipped folder could switch PHP back on there, and the scan would no longer see it. Put the rule in the server's own settings where you can. Each press tests up to five folders for at most 25 seconds. Press again for the rest. This test runs only when you press the button, not by itself. Otherwise the screen asks you to put the "No PHP in uploads" rule in place first (Server rules, on the Sign-in and server tab). Once folders are skipped, the screen warns when their test is more than 7 days old, with "Check again". On a multisite network only network administrators see this and can press the buttons, because Wordfence's list holds for the whole network.
+
+The button adds two lines per folder to Wordfence's own "Exclude files from scan" list, through Wordfence itself: `wp-content/uploads/<folder>` (Wordfence then does not list the folder at all) and `wp-content/uploads/<folder>/*` (anything below it). The rest of your list stays exactly as it was, and Undo puts the list back. Nothing in Wordfence changes without the button, and without Wordfence none of this runs. Deleting this plugin leaves the lines in Wordfence's list. Remove them there if you want. This plugin's own daily self-check does not walk such a folder either. When a look runs out of time, the folders it did not reach go first next time and the folder it was counting goes last, counted again from the start. A folder cut short twice in a row with a quarter of the 20,000 folders already counted is taken as a large tree. So on a slow disk that has not been read for a while it may take a few looks (days) to see a large folder.
+
 = What happens when I delete the plugin? =
 
-Its settings are removed (on a multisite network, on every site). So are the sign-in guard's settings, the paused and banned addresses and the sealed Cloudflare token. The rules already at Cloudflare stay there: remove them with Undo first if you want them gone. Everything kept for two-step sign-in on every account is removed too, and so is the activity record with its events. (Simple History's own tables, if you still have them, are left alone.) Signing in then takes only the password again. Deactivating without deleting keeps everything for when you switch it back on. While it is deactivated nobody is asked for a code, and when it is deactivated on the Plugins screen everybody who had two-step sign-in is told by email.
+Its settings are removed (on a multisite network, on every site). So are the sign-in guard's settings, the paused and banned addresses and the sealed Cloudflare token. The rules already at Cloudflare stay there: remove them with Undo first if you want them gone. Everything kept for two-step sign-in on every account is removed too, and so is the activity record with its events. (Simple History's own tables, if you still have them, are left alone.) The down page files, the db-error.php this plugin wrote, the content policy reports, the visitor counts and the city file are removed too. Signing in then takes only the password again. Deactivating without deleting keeps everything for when you switch it back on. While it is deactivated nobody is asked for a code, and when it is deactivated on the Plugins screen everybody who had two-step sign-in is told by email.
 
 = What does the activity record keep, and for how long? =
 
@@ -211,6 +229,14 @@ Only if you choose how. It can use a database file on your server (MaxMind GeoLi
 
 Not for visitors: nothing of it runs on a page view. A failed sign-in costs one database write. A run of them from one address is counted on one line.
 
+= What happens to its data when a site of a network is deleted? =
+
+The activity record of that site and the notes kept on accounts for that site go with the site, as when the plugin is deleted. Two-step sign-in belongs to each account on the whole network, so it stays for the other sites. WordPress removes the site's settings and uploaded files itself.
+
+= What does "Where visitors come from" keep? =
+
+Only the city and the country of each visitor, counted per day, for 31 days. No address, no visitor record and nothing that names a person is kept. The visitor's address is looked up in the city file on your server and then forgotten. To count each visitor once a day, the browser keeps a small cookie that holds only the date, the same for everybody. Search engines and other known crawlers, scripts, the site's own requests, sign-in pages, feeds and missing pages are not counted. Each page asks your site once a day to count the visitor (one small request to the site's own address), so pages served from a page cache are counted too. A visitor whose browser runs no scripts is not counted, and one whose browser refuses cookies is counted at each page. At most 30 visitors in 5 minutes are counted from one address. For that limit the site keeps a scrambled form of the address for 5 minutes, never the address itself. The look-up is made after that small answer is sent where the server allows it. The city file (about 120 MB) is kept in your uploads folder, in a folder closed to the web under a random name. On a network each site has its own switch, file and counts. "Delete the city database and the counts" removes all of it. While counting is on, a paragraph about it is added to the suggested text of your privacy policy (Settings → Privacy).
+
 = Privacy: what does it keep about people, and where does it go? =
 
 * For each account with two-step sign-in the plugin keeps, in your own database:
@@ -224,21 +250,28 @@ Not for visitors: nothing of it runs on a page view. A failed sign-in costs one 
 * It emails the account's own address when two-step sign-in is switched on or off for the account, when a backup code is used, when a wrong code is typed after the right password (once a day at most), when wrong codes lock the second step, when the site's security keys were changed, and when two-step sign-in stops for the whole site.
 * The contact you give for security.txt is published in that file for anybody to read. Use an address meant for that.
 * The activity record (when you switch it on) keeps, in your own database, what is described under "What does the activity record keep" above, for the number of days you choose. It adds a paragraph about itself to the suggested text of your privacy policy (Settings → Privacy). It takes part in WordPress's "Export Personal Data" and "Erase Personal Data" tools: erasing takes the person's name, address and browser out of their events. Notes a person wrote on events, and notes or entries added by hand that name their email address, are in their export. Erasing takes them off as the notes' writer and takes the address out of those words, and leaves other people's events their own details. The weekly email (if you switch it on) goes to the addresses you give. The feed (if you switch it on) is readable by whoever has its secret. Alerts and forwarding (if you switch them on and set a destination up) send events, with the person's name and address, to the services you choose. The suggested privacy text then names them. Looking up where an address is sends it to ipinfo.io only if you choose that and only when an administrator opens it.
+* Content policy reports (when you switch them on) keep the day, what would have been blocked, the website it came from, the page's path, the browser family and a count, for 30 days. No visitor address is kept.
+* "Where visitors come from" (when you switch it on) counts only cities and countries: no address, no visitor record, nothing that names a person. Its cookie holds only the date.
 * Nothing is sent to DoctorX.ca or to anybody else. "Check that visitors can read it" makes your site fetch its own file.
 
 == External services ==
 
-Nothing in this plugin talks to an outside service until you ask it to. None of the outside services below is used on a website set up not to send (DOCTORX_HARDENING_MAY_CONNECT set to false, or the doctorx_hardening_may_connect filter), such as a staging copy, except WordPress.org's checksums, which WordPress itself also fetches.
+Nothing in this plugin talks to an outside service until you ask it to. None of the outside services below is used on a website set up not to send (DOCTORX_HARDENING_MAY_CONNECT set to false, or the doctorx_hardening_may_connect filter), such as a staging copy, except WordPress.org's checksums (which WordPress itself also fetches), the look-up of trusted host names by your server's DNS resolver, and requests to your own site's address.
 
 * **Cloudflare API** (https://api.cloudflare.com/client/v4), only after you save a Cloudflare API token of your own on Settings → Hardening → Sign-in and server, and only for what you press there or switch on. That is:
   * listing the zones the token can see
   * reading a zone's custom firewall and rate-limit rules (Preview)
   * reading the zone's cache rules, once a day, for the self-check (read only)
-  * adding, changing or putting back rules (Apply, Undo, Copy)
+  * adding, changing or putting back rules (Apply, Undo, Copy), on the zones you ticked for your trusted addresses too
+  * with "When a trusted host name points to a new address, change it in the DoctorX rules on the ticked zones by itself" ticked, reading those zones' rules (and this site's own zone when DoctorX rules are applied there) and changing that one address in the DoctorX rules, when a trusted name's address changes
+  * with a zone ticked for your trusted addresses, or the follow box ticked, reading the rules of each of those zones once, when the screen is opened, at Save, or with the follow box ticked at the next look-up (and of this site's own zone when DoctorX rules are applied there)
+  * on "Preview" and "Apply" under "DoctorX rules that still hold an old address", reading the zones named there and changing that address in those rules
   * sending the probe ban's addresses as IP access rules (Send them now)
   * with "When a page changes, have Cloudflare forget it" (or DoctorX Command Center's "Empty caches"), the addresses of changed pages or a "forget everything" request.
 
   Sent: the token (as the request's authorisation), the zone's id, the rules this plugin generates (your host names, your trusted addresses, the hidden door's address when it is on), banned internet addresses, and page addresses. Nothing about your visitors or accounts is sent. Cloudflare's terms: https://www.cloudflare.com/website-terms/ and privacy policy: https://www.cloudflare.com/privacypolicy/
+* **Cloudflare's published address lists** (https://api.cloudflare.com/client/v4/ips, no token needed), only when you press "Update Cloudflare's list" on Settings → Hardening → Sign-in and server. Nothing is sent but the request for the lists. Cloudflare's terms: https://www.cloudflare.com/website-terms/ and privacy policy: https://www.cloudflare.com/privacypolicy/
+* **DB-IP** (https://download.db-ip.com), only when you press the city database button under "Where visitors come from": your site downloads the month's free city file. Nothing is sent but the request for the file. No visitor's address goes to DB-IP: addresses are looked up in the file on your own server. DB-IP's terms: https://db-ip.com/tos.php and privacy policy: https://db-ip.com/privacy.php
 * **ipinfo.io** (https://ipinfo.io), only when you choose "ipinfo.io" under "Where addresses are" on the activity record's More settings screen, save your own token, and an administrator opens an address in the record: that one internet address and your token. ipinfo's terms: https://ipinfo.io/terms-of-service and privacy policy: https://ipinfo.io/privacy-policy
 * **Google Maps Static API** (https://maps.googleapis.com), only when you switch on the sign-in map and save your own Google Maps key, and only when an administrator opens the map. Sent: up to 60 rounded map points (latitude and longitude to three decimals, about 100 metres) and your key. No addresses, names or accounts are sent. Google's terms: https://cloud.google.com/maps-platform/terms and privacy policy: https://policies.google.com/privacy
 * **Alerts**, only to the destinations you add on the activity record's More settings screen (Alerts) and only for the rules you set. Sent: the alert's subject, text and a link to the record. For a webhook, also your site's address, the rule's name and the event (as below). The destinations can be:
@@ -254,9 +287,9 @@ Nothing in this plugin talks to an outside service until you ask it to. None of 
   * Splunk's HTTP Event Collector with your token. Terms https://www.splunk.com/en_us/legal/splunk-general-terms.html and privacy (Splunk is part of Cisco) https://www.cisco.com/site/us/en/about/legal/privacy.html
   * any webhook address of yours.
 * **WordPress.org** (https://api.wordpress.org), only when you switch on "Check WordPress's own files once a day" in the activity record's settings: once a day, your WordPress version and language, to fetch the official checksums of WordPress's files (the same request WordPress makes for its own updates). WordPress.org's privacy policy: https://wordpress.org/about/privacy/
-* **Your server's DNS resolver**, only when you switch on "Also ask for the address's host name" and an administrator opens an address in the record: that one internet address, to look up its host name (reverse DNS).
+* **Your server's DNS resolver**, in two cases only. When you switch on "Also ask for the address's host name" and an administrator opens an address in the record: that one internet address, to look up its host name (reverse DNS). And when you write a host name on the trusted list: that name, every 15 minutes, to learn the address it points to now. With a name on the list, your site's own host name is looked up as well, so that a name pointing at your own server is not trusted.
 * The emails this plugin sends (sign-in codes, the hidden door's address, notes about two-step sign-in) go through your site's own mail setup to your own people.
-* **Your own site's address**, once a day, for the self-check: a few requests to your own site (a probe file in each private folder and a private probe page), which pass through your proxy or CDN if you have one. Nothing is sent to anybody else.
+* **Your own site's address**, which passes through your proxy or CDN if you have one. Once a day, for the self-check: a few requests to your own site (a probe file in each private folder and a private probe page). When you press "Check again" for very large picture folders: the small test files, deleted at once. When you have the starting content policy built from your site: up to 12 of your own public pages. Nothing is sent to anybody else.
 * The crawler-list script on the "Lines for your web server" screen is a file you download and run on your server yourself: it fetches the address lists Google, Bing and Cloudflare publish (developers.google.com, www.bing.com, www.cloudflare.com). The plugin itself does not fetch them.
 
 == Source code and credits ==
@@ -272,6 +305,48 @@ All code is included unminified. The picture you scan when setting up two-step s
 5. History insights: events a day, failed sign-ins and the most active people.
 
 == Changelog ==
+
+= 0.15.2 =
+* Where visitors come from counts at most 30 visitors in 5 minutes from one address, so a script cannot swell the counts. Deleting the plugin also removes three short-lived notes it used to leave behind. The suggested privacy text now says that the counter's cookie stays for up to two days.
+
+= 0.15.1 =
+* Internal changes only. Nothing changes on your site.
+
+= 0.15.0 =
+* New, off until you switch it on: Where visitors come from. The top cities and countries of your visitors over the last 7 and 30 days, from DB-IP's free city file that you download with a button.
+
+= 0.13.2 =
+* Internal changes only. Nothing changes on your site.
+
+= 0.13.1 =
+* Fixed: when the sign-in code is sent by text through another plugin and the text could no longer be sent, the code went by email but the page said it was sent by text. The page now says where it went.
+
+= 0.13.0 =
+* New, off until you switch it on: a down page kept in step on every site of a network, shown while PHP or the database cannot answer, with a check on the screen that each site's file is current.
+* New, off until you switch it on: the visitor's own address behind the proxies you name, Cloudflare's list kept current with an Update button.
+
+= 0.12.1 =
+* No more notice in the debug log that translations of DoctorX Hardening loaded too early when a host name is on the trusted list and another plugin asks for the list of schedules before WordPress has loaded translations.
+
+= 0.11.1 =
+* Internal changes only. Nothing changes on your site.
+
+= 0.11.0 =
+* New, off until you switch it on: content policy reports. Your pages ask browsers to report, without blocking anything, what a starting policy built from your own pages would block, and Settings → Hardening shows the reports grouped with a plain suggestion for each.
+
+= 0.9.9 =
+* Fix: on a network, a deleted site no longer leaves this plugin's data of that site behind. It goes by the same rule as deleting the plugin from that site. When the plugin did not run where the site was deleted (active on that site only), a network admin sees what the site left on the network's Sites screen and on this plugin's settings screens, and removes it with a button.
+
+= 0.9.1 =
+* With the follow box ticked, a trusted host name's new or dropped address now also changes in the trusted addresses that the other DoctorX Cloudflare rules leave out (block, challenge, probe paths, rate limit). With it not ticked, the screen lists the DoctorX rules that still hold an old address, with Preview and Apply.
+
+= 0.9.0 =
+* New, off until you use it: your trusted addresses can get through on every Cloudflare zone you tick (one difference per zone, sent when you press Apply).
+* New, off until you use it: the trusted list can hold a host name for a changing address (IPv4 and IPv6), looked up every 15 minutes, with an optional box that follows its new address at Cloudflare.
+
+= 0.8.0 =
+* With Wordfence active, very large folders of pictures under uploads are found with a strict time and count limit, and the screen offers to skip them in Wordfence's scan (which can run out of memory on them). The button shows only after "Check again" proves PHP cannot run there (test files fetched from this server and refused), keeps the rest of Wordfence's list as it was, and has Undo. Nothing in Wordfence changes without it, and no test file is written without a press.
+* The daily self-check no longer reads a whole folder at once, and leaves such a folder of pictures alone.
 
 = 0.7.5 =
 * Security: the activity record keeps an event that comes from a form (the file editor, settings screens, signing out everywhere, a new account and others) only after that form's own security check and the person's rights are confirmed.
@@ -309,6 +384,9 @@ All code is included unminified. The picture you scan when setting up two-step s
 * Activity record (off until you switch it on) under Tools → Activity, with filters, downloads, insights, a weekly email, Simple History import and WP-CLI commands. Alerts, forwarding, core file checks and address lookups are each off until you switch them on.
 
 == Upgrade Notice ==
+
+= 0.15.2 =
+New parts, each off until you switch it on: a down page, content policy reports, the visitor's own address behind proxies, and where visitors come from.
 
 = 0.6.8 =
 First release on WordPress.org.

@@ -137,11 +137,13 @@ final class DoctorX_Hardening_Activity_Geo {
 	/**
 	 * Look an address up in a MaxMind DB file (format 2.0). Reads only the bytes it needs.
 	 *
-	 * @param string $file Path.
-	 * @param string $ip   Address.
-	 * @return array|null The record, or null.
+	 * @param string $file      Path.
+	 * @param string $ip        Address.
+	 * @param bool   $meta_only Only the file's own description (its metadata, with the file's size as "file_size"), for
+	 *                          a check of a file before it is used (0.15.0).
+	 * @return array|null The record (or the metadata), or null.
 	 */
-	public static function mmdb_lookup( $file, $ip ) {
+	public static function mmdb_lookup( $file, $ip, $meta_only = false ) {
 		static $meta_cache = array();
 		if ( ! is_readable( $file ) || ! is_file( $file ) ) {
 			return null;
@@ -159,6 +161,9 @@ final class DoctorX_Hardening_Activity_Geo {
 			$meta = $meta_cache[ $ck ];
 			if ( ! $meta ) {
 				return null;
+			}
+			if ( $meta_only ) {
+				return array_merge( $meta, array( 'file_size' => (int) $size ) );
 			}
 			$nodes = (int) $meta['node_count'];
 			$rs    = (int) $meta['record_size'];

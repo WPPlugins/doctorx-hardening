@@ -92,7 +92,10 @@ final class DoctorX_Hardening_Mail_Code {
 		$site = wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES );
 		/* translators: 1: the code, 2: the site's name */
 		$text = sprintf( __( 'Your sign-in code for %2$s is %1$s. It works once, for ten minutes. If you did not just sign in, somebody knows your password: change it now.', 'doctorx-hardening' ), $code, $site );
-		if ( 'text' === $how && self::text_offered( $user->ID ) ) {
+		// 0.13.1: what the page says follows what was done. A text asked for when it is no longer offered (a limit of the
+		// texting plugin was reached after the page was shown) goes by email, and the page says so.
+		$by = ( 'text' === $how && self::text_offered( $user->ID ) ) ? 'text' : 'mail';
+		if ( 'text' === $by ) {
 			/**
 			 * Send a sign-in code by text message. Return true when it was handed to the texting service.
 			 *
@@ -108,7 +111,7 @@ final class DoctorX_Hardening_Mail_Code {
 			delete_user_meta( $user->ID, self::META );
 			return array( 'ok' => false, 'said' => __( 'The code could not be sent. Use your authenticator app or a backup code.', 'doctorx-hardening' ) );
 		}
-		if ( 'text' === $how ) {
+		if ( 'text' === $by ) {
 			return array( 'ok' => true, 'said' => __( 'A code of eight digits is on its way to your mobile phone by text. Type it below.', 'doctorx-hardening' ) );
 		}
 		/* translators: %s: the account's email address, partly hidden */
