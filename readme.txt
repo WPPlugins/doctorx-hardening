@@ -2,9 +2,9 @@
 Contributors: xaviercode
 Tags: security, two-factor authentication, activity log, user enumeration, security.txt
 Requires at least: 6.2
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.15.2
+Stable tag: 0.19.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 
@@ -45,6 +45,10 @@ These are all off until you switch them on. Each one says how to undo it.
 * **Content policy reports.** See what a content policy would block, in report-only form (nothing is blocked). A table on Settings → Hardening groups the reports and suggests what to add, such as "add https://example.com to script-src". No visitor address is kept, and reports go after 30 days.
 * **Where visitors come from.** See the top cities and countries of your visitors over the last 7 and 30 days. It uses DB-IP's free city file, which you download with a button. Only a count per city and day is kept, and nothing that names a person.
 * **Very large picture folders and Wordfence.** If Wordfence's scan runs out of memory on a very large folder of pictures, the screen offers to leave that folder out of the scan, once a test shows that PHP cannot run there.
+* **A "not found" count.** An address that gets 40 "not found" answers within five minutes is banned like a scanner. Missing pictures, scripts and fonts, crawlers and signed-in people are not counted.
+* **A watch on many addresses at once.** See, in five-minute windows, how many addresses ask for pages and how many are turned away, for the last three hours. You can have one short mail when a wave comes.
+* **Two-step sign-in on the website.** A shortcode puts the set-up panel on a page of your website for signed-in clients, and people who must use an authenticator app can be asked for it on every page.
+* **A header for Cloudflare APO,** that tells it which pages it may keep for visitors who are not signed in.
 
 = What it does not do =
 
@@ -185,7 +189,7 @@ It was emailed to the site's administration address when it was set. Otherwise r
 
 = Will any of this hurt my search ranking or AI assistants? =
 
-No part of it changes what visitors, search engines or AI assistants read on your pages. The probe ban does not count a crawler. The Cloudflare rules leave every crawler Cloudflare verifies alone. The server lines do not name a crawler to turn away. "Hide the WordPress version" changes a few characters in the addresses of WordPress's own script files, nothing that is read.
+No part of it changes what visitors, search engines or AI assistants read on your pages. The probe ban does not count a crawler. The Cloudflare rules leave every crawler Cloudflare verifies alone. Only the piece of the server lines for AI training crawlers, off until you tick it, names crawlers to refuse. "Hide the WordPress version" changes a few characters in the addresses of WordPress's own script files, nothing that is read.
 
 = What do content policy reports keep, and can they break my pages? =
 
@@ -266,7 +270,7 @@ Nothing in this plugin talks to an outside service until you ask it to. None of 
   * with "When a trusted host name points to a new address, change it in the DoctorX rules on the ticked zones by itself" ticked, reading those zones' rules (and this site's own zone when DoctorX rules are applied there) and changing that one address in the DoctorX rules, when a trusted name's address changes
   * with a zone ticked for your trusted addresses, or the follow box ticked, reading the rules of each of those zones once, when the screen is opened, at Save, or with the follow box ticked at the next look-up (and of this site's own zone when DoctorX rules are applied there)
   * on "Preview" and "Apply" under "DoctorX rules that still hold an old address", reading the zones named there and changing that address in those rules
-  * sending the probe ban's addresses as IP access rules (Send them now)
+  * sending the probe ban's addresses as IP access rules (Send them now), and with "Send new bans to Cloudflare by themselves" ticked, the same list about a minute after an address is banned (bans that ended are taken away)
   * with "When a page changes, have Cloudflare forget it" (or DoctorX Command Center's "Empty caches"), the addresses of changed pages or a "forget everything" request.
 
   Sent: the token (as the request's authorisation), the zone's id, the rules this plugin generates (your host names, your trusted addresses, the hidden door's address when it is on), banned internet addresses, and page addresses. Nothing about your visitors or accounts is sent. Cloudflare's terms: https://www.cloudflare.com/website-terms/ and privacy policy: https://www.cloudflare.com/privacypolicy/
@@ -288,9 +292,9 @@ Nothing in this plugin talks to an outside service until you ask it to. None of 
   * any webhook address of yours.
 * **WordPress.org** (https://api.wordpress.org), only when you switch on "Check WordPress's own files once a day" in the activity record's settings: once a day, your WordPress version and language, to fetch the official checksums of WordPress's files (the same request WordPress makes for its own updates). WordPress.org's privacy policy: https://wordpress.org/about/privacy/
 * **Your server's DNS resolver**, in two cases only. When you switch on "Also ask for the address's host name" and an administrator opens an address in the record: that one internet address, to look up its host name (reverse DNS). And when you write a host name on the trusted list: that name, every 15 minutes, to learn the address it points to now. With a name on the list, your site's own host name is looked up as well, so that a name pointing at your own server is not trusted.
-* The emails this plugin sends (sign-in codes, the hidden door's address, notes about two-step sign-in) go through your site's own mail setup to your own people.
+* The emails this plugin sends (sign-in codes, the hidden door's address, notes about two-step sign-in, and with "Mail me when a wave comes" ticked a short note to the administration address) go through your site's own mail setup to your own people.
 * **Your own site's address**, which passes through your proxy or CDN if you have one. Once a day, for the self-check: a few requests to your own site (a probe file in each private folder and a private probe page). When you press "Check again" for very large picture folders: the small test files, deleted at once. When you have the starting content policy built from your site: up to 12 of your own public pages. Nothing is sent to anybody else.
-* The crawler-list script on the "Lines for your web server" screen is a file you download and run on your server yourself: it fetches the address lists Google, Bing and Cloudflare publish (developers.google.com, www.bing.com, www.cloudflare.com). The plugin itself does not fetch them.
+* The crawler-list script on the "Lines for your web server" screen is a file you download and run on your server yourself: it fetches the address lists at developers.google.com, www.bing.com, search.developer.apple.com, duckduckgo.com, openai.com, www.perplexity.ai and www.cloudflare.com. The plugin itself does not fetch them.
 
 == Source code and credits ==
 
@@ -305,6 +309,38 @@ All code is included unminified. The picture you scan when setting up two-step s
 5. History insights: events a day, failed sign-ins and the most active people.
 
 == Changelog ==
+
+= 0.19.1 =
+* The backup codes and the note shown once on the website panel now wait for the page the person opens: a panel built where nobody sees it (a REST answer, a feed, an embed, a background request) no longer uses them up, and a second panel on the same page shows them too.
+* With "Send new bans to Cloudflare by themselves" on, the list goes again a minute after a ban ends, so Cloudflare takes ended bans away on time.
+* The lane of the nginx lines for callbacks holds no paths of its own: a plugin with such a REST route names it through the doctorx_hardening_hook_paths filter.
+
+= 0.19.0 =
+* The "Lines for your web server" screen can refuse AI training crawlers and bulk scrapers at the door (a new piece, left unticked until you tick it), lets Apple, DuckDuckGo, OpenAI and Perplexity into the verified crawler lane by the addresses they publish, and gives each AI crawler family its own limit of 30 requests a minute.
+
+= 0.18.0 =
+* Internal changes only. Nothing changes on your site.
+
+= 0.17.0 =
+* Two-step sign-in on the website itself, each part off until you switch it on in Settings, Hardening: a panel where a signed-in client sets up an authenticator app (the [doctorx_hardening_two_step] shortcode), and a wall for people who must use one (ticked on their profile, or a chosen role). The wall shows the set-up on every page of the website until it is done, then asks for a code once per sign-in session, also after signing in with an emailed code. Administrators are asked only when ticked.
+
+= 0.16.0 =
+* Two new watches in Settings, Hardening, each off until you switch it on. A count of every "not found" answer: an address that meets 40 within five minutes is banned for the probe ban days. Missing images, scripts and fonts, crawlers and signed-in people are not counted, and the count stops banning after 5 bans or 75 addresses in one window. A proxy that is not named, shown on the screen, is not counted. A second switch, also off, sends the ban list to Cloudflare by itself a minute after a ban, when a Cloudflare token is saved. A watch on many addresses at once: it counts, in five-minute windows, how many addresses ask for pages and how many were turned away, shows the last three hours with the pages asked most, and can mail the administration address when a wave comes (at most once in four hours, off until you switch it on).
+* The lines for nginx can hold a ceiling of open connections for each lane of traffic (visitors who are not signed in, signed-in people, crawlers, AI crawlers, and callbacks that a plugin names) with a short "slow down" page, for your host to add inside the locations that pass requests to PHP (images and styles are never counted).
+* The web-root lines for nginx and Apache refuse more: readme and license files, the text files of wp-includes, copies of wp-config, backup, swap and database files, renamed PHP files, and every PHP file under wp-content.
+* A cf-edge-cache header, off until you switch it on, tells Cloudflare APO that pages for visitors who are not signed in may be kept and pages for signed-in people may not. A page sent as "do not keep" (nocache_headers) says no-cache too. The doctorx_hardening_cf_apo_cache filter can change it.
+
+= 0.15.7 =
+* Activity forward: when the PHP of this server cannot send a webhook only to the address that was just checked (no cURL, no cURL with SSL for an https address, or a cURL too old for it), nothing is sent, and the send says why and what to ask your host. When another plugin would send it another way or change its connection, nothing is sent either. The address check also refuses more IPv6 forms that lead to a private or local address. A server that switched off the PHP function curl_setopt_array no longer stops with a PHP error. These requests no longer go through a proxy set in the environment of PHP, because a proxy looks the name up again. The proxy of the website (WP_PROXY_HOST) is used as before.
+
+= 0.15.6 =
+* Internal changes only. Nothing changes on your site.
+
+= 0.15.5 =
+* The probe ban switched off by a script forgets the probes counted so far, as it does on Settings, Hardening. The WP-CLI commands guard and door take the same steps as that screen. The settings are stored in one form whoever saves them, and a script that goes from site to site on a network changes each site's own settings.
+
+= 0.15.4 =
+* Internal changes only. Nothing changes on your site.
 
 = 0.15.2 =
 * Where visitors come from counts at most 30 visitors in 5 minutes from one address, so a script cannot swell the counts. Deleting the plugin also removes three short-lived notes it used to leave behind. The suggested privacy text now says that the counter's cookie stays for up to two days.
@@ -385,8 +421,8 @@ All code is included unminified. The picture you scan when setting up two-step s
 
 == Upgrade Notice ==
 
-= 0.15.2 =
-New parts, each off until you switch it on: a down page, content policy reports, the visitor's own address behind proxies, and where visitors come from.
+= 0.19.1 =
+Backup codes on the website panel wait for the page the person opens. New parts since 0.15.2, each off until you switch it on: a "not found" count, a watch on many addresses at once, two-step sign-in on the website, a header for Cloudflare APO and more lines for your web server.
 
 = 0.6.8 =
 First release on WordPress.org.

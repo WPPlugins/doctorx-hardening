@@ -267,8 +267,12 @@ final class DoctorX_Hardening_Activity_Forward {
 		if ( false === $bin ) {
 			return '';
 		}
-		if ( 16 === strlen( $bin ) && ( 0 === strncmp( $bin, str_repeat( "\0", 10 ) . "\xff\xff", 12 ) || 0 === strncmp( $bin, "\x00\x64\xff\x9b" . str_repeat( "\0", 8 ), 12 ) ) ) {
-			$bin = substr( $bin, 12 ); // IPv4 written as IPv6 (::ffff:a.b.c.d), or through NAT64 (64:ff9b::a.b.c.d).
+		if ( 16 === strlen( $bin ) && ( 0 === strncmp( $bin, str_repeat( "\0", 10 ) . "\xff\xff", 12 ) || 0 === strncmp( $bin, "\x00\x64\xff\x9b" . str_repeat( "\0", 8 ), 12 ) || 0 === strncmp( $bin, "\x00\x64\xff\x9b\x00\x01", 6 ) || 0 === strncmp( $bin, str_repeat( "\0", 8 ) . "\xff\xff\0\0", 12 ) || ( 0 === strncmp( $bin, str_repeat( "\0", 12 ), 12 ) && ord( $bin[12] ) ) ) ) {
+			// IPv4 written as IPv6 (::ffff:a.b.c.d, ::ffff:0:a.b.c.d, the old ::a.b.c.d), or through NAT64 (64:ff9b::a.b.c.d,
+			// and the local 64:ff9b:1::/48).
+			$bin = substr( $bin, 12 );
+		} elseif ( 16 === strlen( $bin ) && 0 === strncmp( $bin, "\x20\x02", 2 ) ) {
+			$bin = substr( $bin, 2, 4 ); // 6to4 (2002:aabb:ccdd::) goes to the IPv4 address it carries.
 		}
 		/* The cloud metadata services that are not link-local: Alibaba (100.100.100.200), Azure (168.63.129.16), AWS over IPv6 (fd00:ec2::254). */
 		if ( in_array( $bin, array( inet_pton( '100.100.100.200' ), inet_pton( '168.63.129.16' ), inet_pton( 'fd00:ec2::254' ) ), true ) ) {
@@ -885,32 +889,77 @@ final class DoctorX_Hardening_Activity_Forward {
 		if ( ! $ips && ! $proxy ) {
 			return self::not_found( $host ); // Not found here: never left for the HTTP library to look up again.
 		}
-		$pin = null;
+		$pin     = null;
+		$sent    = false;
+		$pinned  = false;
+		$curl_no = false;
 		if ( $ips && ! $proxy && ! filter_var( $host, FILTER_VALIDATE_IP ) ) {
 			// Connect to the address just checked (the name stays in the Host header and for TLS: SNI, certificate).
-			$port  = (int) wp_parse_url( (string) $url, PHP_URL_PORT );
-			$port  = $port ? $port : ( 'http' === strtolower( (string) wp_parse_url( (string) $url, PHP_URL_SCHEME ) ) ? 80 : 443 );
-			$ip    = self::pick( $ips );
-			$entry = $host . ':' . $port . ':' . ( false !== strpos( $ip, ':' ) ? '[' . $ip . ']' : $ip );
-			$pin   = static function ( $handle, $args, $u ) use ( $host, $entry ) {
-				if ( defined( 'CURLOPT_RESOLVE' ) && strtolower( (string) wp_parse_url( (string) $u, PHP_URL_HOST ) ) === $host ) {
-					curl_setopt( $handle, CURLOPT_RESOLVE, array( $entry ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+			// Only cURL can hold the request to that address. When this server's cURL cannot (missing, no SSL for an
+			// https address, too old to be told the address), nothing is sent.
+			$scheme = strtolower( (string) wp_parse_url( (string) $url, PHP_URL_SCHEME ) );
+			$curl   = self::pin_transport( 'http' !== $scheme );
+			$port   = (int) wp_parse_url( (string) $url, PHP_URL_PORT );
+			$port   = $port ? $port : ( 'http' === $scheme ? 80 : 443 );
+			$ip     = self::pick( $ips );
+			$entry  = $host . ':' . $port . ':' . ( false !== strpos( $ip, ':' ) ? '[' . $ip . ']' : $ip );
+			// This request goes through cURL, whatever transport WordPress would take for it. Without a cURL that can
+			// hold it, it stops here, before anything is sent.
+			$force = static function ( &$req_url, &$req_headers, &$data, &$type, &$options ) use ( $curl, &$sent, &$curl_no, &$force ) {
+				if ( '' === $curl ) {
+					$curl_no = true;
+					self::stop_unpinned();
+				}
+				$sent = true;
+				if ( ! self::runs_last( 'requests-requests.before_request', $force ) ) {
+					self::stop_unpinned(); // Another plugin hooked after this one could still choose another transport: nothing is sent.
+				}
+				$options['transport'] = $curl;
+			};
+			$pin = static function ( $handle, $args, $u ) use ( $host, $entry, &$pinned, &$curl_no, &$pin ) {
+				if ( strtolower( (string) wp_parse_url( (string) $u, PHP_URL_HOST ) ) === $host ) {
+					if ( ! self::runs_last( 'http_api_curl', $pin ) || has_action( 'requests-curl.before_send' ) ) {
+						self::stop_unpinned(); // Another plugin hooked after this one could still change the connection: nothing is sent.
+					}
+					$pinned = curl_setopt_array( $handle, self::connect_to_none( $u ) + array( CURLOPT_RESOLVE => array( $entry ) ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+					if ( ! $pinned ) {
+						$curl_no = true;
+						self::stop_unpinned(); // cURL did not take the address: the request is not sent.
+					}
 				}
 			};
-			add_action( 'http_api_curl', $pin, 10, 3 );
+			// Another plugin switched this request to fsockopen after the choice above: it stops before it connects.
+			$stop = static function () {
+				self::stop_unpinned();
+			};
+			add_action( 'requests-requests.before_request', $force, PHP_INT_MAX, 5 );
+			add_action( 'http_api_curl', $pin, PHP_INT_MAX, 3 );
+			add_action( 'requests-fsockopen.before_request', $stop, PHP_INT_MAX );
 		}
-		$res = wp_remote_post(
-			$url,
-			array(
-				'timeout'     => 5,
-				'redirection' => 0,
-				'sslverify'   => true,
-				'headers'     => array_merge( array( 'Content-Type' => 'application/json', 'X-DRX-Activity' => '1' ), $headers ),
-				'body'        => is_string( $body ) ? $body : wp_json_encode( $body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR ),
-			)
-		);
-		if ( $pin ) {
-			remove_action( 'http_api_curl', $pin, 10 );
+		try {
+			$res = wp_remote_post(
+				$url,
+				array(
+					'timeout'     => 5,
+					'redirection' => 0,
+					'sslverify'   => true,
+					'headers'     => array_merge( array( 'Content-Type' => 'application/json', 'X-DRX-Activity' => '1' ), $headers ),
+					'body'        => is_string( $body ) ? $body : wp_json_encode( $body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR ),
+				)
+			);
+		} finally {
+			if ( $pin ) {
+				remove_action( 'requests-requests.before_request', $force, PHP_INT_MAX );
+				remove_action( 'http_api_curl', $pin, PHP_INT_MAX );
+				remove_action( 'requests-fsockopen.before_request', $stop, PHP_INT_MAX );
+			}
+		}
+		if ( $curl_no ) {
+			return __( 'Not sent: the PHP of this server has no cURL that can send the request only to the address that was checked. Ask your host to turn on the PHP cURL extension with SSL.', 'doctorx-hardening' );
+		}
+		if ( $pin && $sent && ! $pinned ) {
+			// Another plugin hooked after this one could change how it is sent: it was stopped before anything was sent.
+			return __( 'Not sent: another plugin on this site changes how requests are sent, so this one could not be held to the address that was checked.', 'doctorx-hardening' );
 		}
 		if ( is_wp_error( $res ) ) {
 			return $res->get_error_message();
@@ -918,6 +967,86 @@ final class DoctorX_Hardening_Activity_Forward {
 		$code = (int) wp_remote_retrieve_response_code( $res );
 		/* translators: %d: HTTP status */
 		return $code >= 200 && $code < 300 ? true : sprintf( __( 'The destination answered %d.', 'doctorx-hardening' ), $code );
+	}
+
+	/**
+	 * The cURL transport of WordPress when it can hold a request to the checked address: cURL is there, with SSL for
+	 * an https address, and knows CURLOPT_RESOLVE (cURL 7.21.3).
+	 *
+	 * @param bool $https An https address.
+	 * @return string The transport class, or '' when this server cannot.
+	 */
+	private static function pin_transport( $https ) {
+		if ( ! function_exists( 'curl_version' ) || ! function_exists( 'curl_setopt_array' ) || ! defined( 'CURLOPT_RESOLVE' ) ) {
+			return '';
+		}
+		$need = array( 'ssl' => (bool) $https );
+		if ( class_exists( 'WpOrg\Requests\Transport\Curl' ) ) {
+			$class = 'WpOrg\Requests\Transport\Curl';
+			$can   = WpOrg\Requests\Transport\Curl::test( $need );
+		} elseif ( class_exists( 'Requests_Transport_cURL' ) ) {
+			$class = 'Requests_Transport_cURL';
+			$can   = Requests_Transport_cURL::test( $need );
+		} else {
+			return '';
+		}
+		if ( ! $can ) {
+			return '';
+		}
+		$cv = curl_version();
+		return (int) ( $cv['version_number'] ?? 0 ) >= 0x071503 ? $class : '';
+	}
+
+	/**
+	 * Does this callback run last on the hook, so that nothing hooked there after it can still change the request?
+	 * (WordPress keeps the priorities of a hook in order, and the callbacks of one priority in the order they came.)
+	 *
+	 * @param string   $hook The hook.
+	 * @param callable $fn   The callback.
+	 * @return bool
+	 */
+	private static function runs_last( $hook, $fn ) {
+		global $wp_filter;
+		if ( ! isset( $wp_filter[ $hook ] ) || ! ( $wp_filter[ $hook ] instanceof WP_Hook ) ) {
+			return false;
+		}
+		$all  = $wp_filter[ $hook ]->callbacks;
+		$last = end( $all );
+		$one  = is_array( $last ) ? end( $last ) : false;
+		return is_array( $one ) && isset( $one['function'] ) && $one['function'] === $fn;
+	}
+
+	/**
+	 * What the pin also sets: an empty CURLOPT_CONNECT_TO (a plugin could have set it to send the request to another
+	 * address) and, unless WordPress sends this address through the proxy of the website (WP_PROXY_HOST), no proxy.
+	 * cURL takes a proxy from the environment of PHP (http_proxy, https_proxy, all_proxy) by itself, and a proxy
+	 * looks the name up again (review 1 of wmpc2).
+	 *
+	 * @param string $url The address asked.
+	 * @return array cURL options.
+	 */
+	private static function connect_to_none( $url ) {
+		$none  = array();
+		$proxy = new WP_HTTP_Proxy();
+		if ( ! ( $proxy->is_enabled() && $proxy->send_through_proxy( (string) $url ) ) ) {
+			$none[ CURLOPT_PROXY ] = '';
+		}
+		if ( defined( 'CURLOPT_CONNECT_TO' ) ) {
+			$none[ CURLOPT_CONNECT_TO ] = array();
+		}
+		return $none;
+	}
+
+	/**
+	 * Stop the request in a transport step (WordPress gives back its words as a WP_Error).
+	 *
+	 * @throws Exception Always.
+	 */
+	private static function stop_unpinned() {
+		if ( class_exists( 'WpOrg\Requests\Exception' ) ) {
+			throw new WpOrg\Requests\Exception( 'drx_hardening_unpinned', 'drx_hardening_unpinned' );
+		}
+		throw new Requests_Exception( 'drx_hardening_unpinned', 'drx_hardening_unpinned' );
 	}
 
 	/** RFC 5424 lines to a syslog server: UDP (one datagram each), TCP or TLS (octet counting, RFC 6587). */

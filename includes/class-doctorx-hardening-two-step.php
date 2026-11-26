@@ -55,7 +55,7 @@ final class DoctorX_Hardening_Two_Step {
 	/** Option: the request that is telling people about changed keys, and how far it got. */
 	const TELLING = 'doctorx_hardening_two_step_telling';
 
-	const SLUG      = 'drxh-two-step'; // WordPress.org edition: a four-letter prefix (the store edition keeps drx-two-step for sites that name it).
+	const SLUG      = 'drxh-two-step'; // The screen's address, with the plugin's four-letter prefix.
 	const MAX_WRONG = 5;
 	const WINDOW    = 900;
 	const DAY_MAX   = 20;
@@ -72,6 +72,12 @@ final class DoctorX_Hardening_Two_Step {
 
 	/** The account whose profile screen shows the administrator's "switch it off" button (0 = none). */
 	private static $reset_for = array();
+
+	/** How the code page of this request was passed: 'app', 'backup' or 'mail' ('' = not passed here). */
+	public static $passed_by = '';
+
+	/** A page of the website itself that the buttons go back to (the two-step panel on the website: '' = this plugin's own screen). */
+	public static $back_to = '';
 
 	/** Every user-meta key this class writes (for the uninstaller). */
 	public static function meta_keys() {
@@ -471,6 +477,27 @@ final class DoctorX_Hardening_Two_Step {
 	 */
 	public static function readable( $user_id ) {
 		return '' !== self::unseal( (string) get_user_meta( (int) $user_id, self::META_SECRET, true ) );
+	}
+
+	/**
+	 * The key being set up and not yet confirmed ('' = none, or it can no longer be read).
+	 *
+	 * @param int $user_id User.
+	 * @return string
+	 */
+	public static function pending_secret( $user_id ) {
+		return self::unseal( (string) get_user_meta( (int) $user_id, self::META_PENDING, true ) );
+	}
+
+	/**
+	 * The backup codes waiting to be shown once, taken (a second call has none).
+	 *
+	 * @param int $user_id User.
+	 * @return string[]
+	 */
+	public static function take_shown_codes( $user_id ) {
+		$show = DoctorX_Hardening_Hold::take_for( (int) $user_id, 'show' );
+		return null !== $show ? array_values( array_filter( explode( ' ', self::unseal( (string) $show ) ) ) ) : array();
 	}
 
 	/** @return int How many backup codes this person has left (each is a row of its own). */
@@ -1259,6 +1286,7 @@ final class DoctorX_Hardening_Two_Step {
 			$typed = isset( $_POST['drx_code'] ) && is_string( $_POST['drx_code'] ) ? sanitize_text_field( wp_unslash( $_POST['drx_code'] ) ) : '';
 			$res   = self::answer( $token, $typed );
 			if ( 'ok' === $res['result'] ) {
+				self::$passed_by = (string) $res['by'];
 				self::finish( $res['user'], $res['challenge'] );
 			}
 			if ( 'wrong' !== $res['result'] ) {
@@ -1472,6 +1500,14 @@ final class DoctorX_Hardening_Two_Step {
 	 * @param string $msg Message code.
 	 */
 	private static function back( $msg ) {
+		if ( '' !== self::$back_to ) {
+			// The website panel: the note waits on the account (an address with a note in it would be read without a nonce).
+			if ( '' !== $msg ) {
+				DoctorX_Hardening_Hold::put_for( (int) get_current_user_id(), 'front_msg', $msg, 5 * MINUTE_IN_SECONDS );
+			}
+			wp_safe_redirect( self::$back_to );
+			exit;
+		}
 		wp_redirect( self::url( array( 'drx_msg' => $msg ) ) ); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- this plugin's own screen.
 		exit;
 	}

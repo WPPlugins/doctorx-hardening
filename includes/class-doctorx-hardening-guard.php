@@ -70,6 +70,9 @@ final class DoctorX_Hardening_Guard {
 			'require_roles'    => array( 'administrator' ),
 			'require_from'     => '',
 			'mail_code'        => 0,
+			'front_panel'      => 0,
+			'front_wall'       => 0,
+			'nocell_roles'     => array(),
 			'door'             => 0,
 			'door_slug'        => '',
 			'probe_ban'        => 0,
@@ -78,6 +81,13 @@ final class DoctorX_Hardening_Guard {
 			'cf_purge'         => 0,
 			'real_ip'          => 0,
 			'proxy_cf'         => 0,
+			'any404'           => 0,
+			'any404_hits'      => 40,
+			'cf_bans_auto'     => 0,
+			'wave_watch'       => 0,
+			'wave_ips'         => 300,
+			'wave_mail'        => 0,
+			'cf_apo'           => 0,
 		);
 	}
 
@@ -94,18 +104,42 @@ final class DoctorX_Hardening_Guard {
 		$all   = wp_load_alloptions();
 		$saved = isset( $all[ self::OPTION ] ) ? get_option( self::OPTION, array() ) : array();
 		$saved = is_array( $saved ) ? array_intersect_key( $saved, self::defaults() ) : array();
-		$s     = array_merge( self::defaults(), $saved );
-		foreach ( array( 'lock_fails' => array( 2, 100 ), 'lock_hours' => array( 1, 720 ), 'lock_days' => array( 1, 365 ), 'soft_minutes' => array( 5, 1440 ), 'probe_hits' => array( 2, 50 ), 'probe_days' => array( 1, 90 ) ) as $k => $range ) {
+		self::$settings = self::within_limits( array_merge( self::defaults(), $saved ) );
+		return self::$settings;
+	}
+
+	/**
+	 * The numbers inside their limits and the roles as a plain list. settings() reads through here and save() stores
+	 * through here, so the row holds the same values in the same types whoever wrote it: Settings, Hardening with what
+	 * its form posted, or a switch turned from outside that screen.
+	 *
+	 * @param array $s Settings with every key of defaults().
+	 * @return array
+	 */
+	private static function within_limits( array $s ) {
+		foreach ( array( 'lock_fails' => array( 2, 100 ), 'lock_hours' => array( 1, 720 ), 'lock_days' => array( 1, 365 ), 'soft_minutes' => array( 5, 1440 ), 'probe_hits' => array( 2, 50 ), 'probe_days' => array( 1, 90 ), 'any404_hits' => array( 10, 500 ), 'wave_ips' => array( 20, 100000 ) ) as $k => $range ) {
 			$s[ $k ] = min( $range[1], max( $range[0], (int) $s[ $k ] ) );
 		}
 		$s['require_roles'] = array_values( array_filter( array_map( 'sanitize_key', (array) $s['require_roles'] ) ) );
-		self::$settings     = $s;
+		$s['nocell_roles']  = array_values( array_filter( array_map( 'sanitize_key', (array) $s['nocell_roles'] ) ) );
 		return $s;
+	}
+
+	/**
+	 * The settings that are a switch. save() keeps each as 1 or 0.
+	 *
+	 * @return string[]
+	 */
+	public static function switches() {
+		return array( 'lockout', 'lock_names', 'one_message', 'no_app_passwords', 'no_xmlrpc', 'no_embed_author', 'hide_version', 'require_2fa', 'mail_code', 'door', 'probe_ban', 'cf_purge', 'real_ip', 'proxy_cf', 'any404', 'cf_bans_auto', 'wave_watch', 'wave_mail', 'cf_apo', 'front_panel', 'front_wall' );
 	}
 
 	/** Save (always loaded with the site's other settings, so later reads cost nothing). */
 	public static function save( array $s ) {
-		$s = array_intersect_key( array_merge( self::settings(), $s ), self::defaults() );
+		$s = self::within_limits( array_intersect_key( array_merge( self::settings(), $s ), self::defaults() ) );
+		foreach ( self::switches() as $k ) {
+			$s[ $k ] = empty( $s[ $k ] ) ? 0 : 1;
+		}
 		update_option( self::OPTION, $s, true );
 		if ( function_exists( 'wp_set_option_autoload' ) ) {
 			wp_set_option_autoload( self::OPTION, true );
@@ -114,7 +148,28 @@ final class DoctorX_Hardening_Guard {
 	}
 
 	/**
-	 * What follows a save of the switches on Settings, Hardening.
+	 * Turn one switch and take the steps that follow, as Settings, Hardening does after its save. Every caller that
+	 * turns a switch from outside that screen comes through here: the switch filter below and the plugin's own WP-CLI
+	 * commands (with no user). Who may turn it is the caller's matter.
+	 *
+	 * @param string $key A switch of defaults(), such as 'probe_ban'.
+	 * @param bool   $on  The state asked for.
+	 */
+	public static function switch_to( $key, $on ) {
+		$key = (string) $key;
+		if ( ! in_array( $key, self::switches(), true ) ) {
+			return; // Not a switch (a list, an address, a number): left as it is.
+		}
+		// What this request read earlier may be another site's row (a network, switch_to_blog()): read this site's.
+		self::forget();
+		$old = self::settings();
+		self::save( array( $key => $on ? 1 : 0 ) );
+		self::saved( $old, self::settings() );
+		self::forget();
+	}
+
+	/**
+	 * What follows a save of the switches (Settings, Hardening, and every switch turned through switch_to()).
 	 *
 	 * @param array $old The settings before.
 	 * @param array $now The settings saved.
@@ -123,6 +178,19 @@ final class DoctorX_Hardening_Guard {
 		// The probe ban switched off: the probes counted so far are forgotten, so switched on again it starts afresh.
 		if ( empty( $now['probe_ban'] ) && ! empty( $old['probe_ban'] ) ) {
 			delete_option( DoctorX_Hardening_Probe_Ban::HITS );
+		}
+		// 0.16.0: the "not found" count, the wave counts and a waiting send to Cloudflare are forgotten when switched off.
+		if ( ( empty( $now['any404'] ) || empty( $now['probe_ban'] ) ) && ( ! empty( $old['any404'] ) && ! empty( $old['probe_ban'] ) ) ) {
+			delete_option( DoctorX_Hardening_Probe_Ban::ANY );
+		}
+		if ( empty( $now['cf_bans_auto'] ) && ! empty( $old['cf_bans_auto'] ) ) {
+			wp_clear_scheduled_hook( 'doctorx_hardening_send_bans' );
+		}
+		if ( empty( $now['wave_watch'] ) && ! empty( $old['wave_watch'] ) ) {
+			DoctorX_Hardening_Wave::forget();
+		}
+		if ( empty( $now['wave_mail'] ) && ! empty( $old['wave_mail'] ) ) {
+			wp_unschedule_hook( 'doctorx_hardening_wave_mail' ); // Every waiting mail, whatever window it names.
 		}
 	}
 
@@ -192,6 +260,51 @@ final class DoctorX_Hardening_Guard {
 			// gives this filter the last word). Early, so a host's own filter can still change it after.
 			add_filter( 'doctorx_visitor_ip', array( __CLASS__, 'visitor_ip' ), 1, 2 );
 		}
+		if ( ! empty( $s['wave_watch'] ) ) {
+			DoctorX_Hardening_Wave::init();
+		}
+		if ( ! empty( $s['cf_apo'] ) ) {
+			add_action( 'init', array( __CLASS__, 'send_apo_header' ) );
+			add_filter( 'nocache_headers', array( __CLASS__, 'apo_no_cache' ), PHP_INT_MAX );
+		}
+	}
+
+	/**
+	 * The Cloudflare APO header (0.16.0, while "Tell Cloudflare APO which pages it may keep" is ticked): Cloudflare's
+	 * Automatic Platform Optimization keeps a page at its edge only when the site says so with cf-edge-cache. Pages
+	 * for visitors who are not signed in may be kept, a signed-in person's pages are not. Other code can change the
+	 * answer with the filter doctorx_hardening_cf_apo_cache.
+	 */
+	public static function send_apo_header() {
+		if ( headers_sent() ) {
+			return;
+		}
+		header( 'cf-edge-cache: ' . self::apo_value() );
+	}
+
+	/**
+	 * Filter nocache_headers (while the APO header is on): a page sent as "never keep me" (a cart, an account or portal
+	 * page kept by its own cookie, a 404) also tells Cloudflare APO no-cache. The header of the same name sent at init is
+	 * replaced.
+	 *
+	 * @param array $headers Header name => value.
+	 * @return array
+	 */
+	public static function apo_no_cache( $headers ) {
+		$headers                  = is_array( $headers ) ? $headers : array();
+		$headers['cf-edge-cache'] = 'no-cache';
+		return $headers;
+	}
+
+	/** The value of the cf-edge-cache header for this request. */
+	public static function apo_value() {
+		/**
+		 * Whether Cloudflare APO may keep this page at its edge.
+		 *
+		 * @param bool $cache True for a visitor who is not signed in.
+		 */
+		$cache = (bool) apply_filters( 'doctorx_hardening_cf_apo_cache', ! is_user_logged_in() );
+		return $cache ? 'cache,platform=wordpress' : 'no-cache';
 	}
 
 	/**
@@ -303,7 +416,8 @@ final class DoctorX_Hardening_Guard {
 					return DoctorX_Hardening_Guard::on( $key );
 				},
 				'set'   => static function ( $on ) use ( $key ) {
-					DoctorX_Hardening_Guard::save( array( $key => $on ? 1 : 0 ) );
+					// The same steps as Settings, Hardening after its save (the counted probes go with the probe ban).
+					DoctorX_Hardening_Guard::switch_to( $key, $on );
 				},
 			);
 		}

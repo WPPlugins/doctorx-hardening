@@ -30,9 +30,16 @@ function doctorx_hardening_uninstall_site() {
 			delete_option( 'doctorx_hardening_csp_day_' . $doctorx_hardening_csp_day );
 		}
 	}
-	foreach ( array( 'doctorx_hardening', 'doctorx_hardening_security_txt', 'doctorx_hardening_two_step_key', 'doctorx_hardening_two_step_telling', 'doctorx_hardening_seen_030', 'doctorx_hardening_guard', 'doctorx_hardening_locks', 'doctorx_hardening_bans', 'doctorx_hardening_probe_hits', 'doctorx_hardening_cf', 'doctorx_hardening_cf_seen', 'doctorx_hardening_names', 'doctorx_hardening_trusted_names', 'doctorx_hardening_self_check', 'doctorx_hardening_self_check_lock', 'doctorx_hardening_media_trees', 'doctorx_hardening_media_trees_undo', 'doctorx_hardening_media_trees_files', 'doctorx_hardening_csp', 'doctorx_hardening_csp_days', 'doctorx_hardening_csp_lock', 'doctorx_hardening_csp_lock_at', 'doctorx_hardening_down', 'doctorx_hardening_down_network', 'doctorx_hardening_cf_ranges', 'doctorx_hardening_wl_unnamed' ) as $option ) {
+	foreach ( array( 'doctorx_hardening', 'doctorx_hardening_security_txt', 'doctorx_hardening_two_step_key', 'doctorx_hardening_two_step_telling', 'doctorx_hardening_seen_030', 'doctorx_hardening_guard', 'doctorx_hardening_locks', 'doctorx_hardening_bans', 'doctorx_hardening_probe_hits', 'doctorx_hardening_cf', 'doctorx_hardening_cf_seen', 'doctorx_hardening_names', 'doctorx_hardening_trusted_names', 'doctorx_hardening_self_check', 'doctorx_hardening_self_check_lock', 'doctorx_hardening_media_trees', 'doctorx_hardening_media_trees_undo', 'doctorx_hardening_media_trees_files', 'doctorx_hardening_csp', 'doctorx_hardening_csp_days', 'doctorx_hardening_csp_lock', 'doctorx_hardening_csp_lock_at', 'doctorx_hardening_down', 'doctorx_hardening_down_network', 'doctorx_hardening_cf_ranges', 'doctorx_hardening_wl_unnamed', 'doctorx_hardening_any404', 'doctorx_hardening_any404_lk', 'doctorx_hardening_bans_sent', 'doctorx_hardening_wave_last', 'doctorx_hardening_wave_last_lk', 'doctorx_hardening_wave_history', 'doctorx_hardening_wave_mailed', 'doctorx_hardening_wave_mailed_lk' ) as $option ) {
 		delete_option( $option );
 	}
+	// 0.16.0: the 16 rows of the "many addresses at once" counts.
+	for ( $doctorx_hardening_wave_i = 0; $doctorx_hardening_wave_i < 16; $doctorx_hardening_wave_i++ ) {
+		delete_option( 'doctorx_hardening_wave_' . $doctorx_hardening_wave_i );
+		delete_option( 'doctorx_hardening_wave_' . $doctorx_hardening_wave_i . '_lk' );
+	}
+	wp_unschedule_hook( 'doctorx_hardening_wave_mail' ); // Every waiting mail, whatever window it names.
+	wp_clear_scheduled_hook( 'doctorx_hardening_send_bans' );
 	// 0.15.0: where visitors come from: each day's counts, their list, the settings and the city database file.
 	$doctorx_hardening_pl_days = get_option( 'doctorx_hardening_places_days', array() );
 	foreach ( is_array( $doctorx_hardening_pl_days ) ? $doctorx_hardening_pl_days : array() as $doctorx_hardening_pl_day ) {
@@ -102,16 +109,16 @@ function doctorx_hardening_uninstall_site() {
 	// 0.7.1: sign-ins waiting for a code (rows drxh_hold_ and their list drxh_hold_index).
 	// 0.7.1 review 1: on a network, the notes kept on accounts carry the site's number (see DoctorX_Hardening_Hold::meta_key()).
 	if ( is_multisite() ) {
-		foreach ( array( 'show', 'reset', 'cf', 'cf_office', 'cf_stale', 'guard_msg', 'sectest', 'said', 'imported', 'backfilled', 'stopped', 'ch', 'places_msg' ) as $doctorx_hardening_name ) {
+		foreach ( array( 'show', 'reset', 'cf', 'cf_office', 'cf_stale', 'guard_msg', 'sectest', 'said', 'imported', 'backfilled', 'stopped', 'ch', 'places_msg', 'front_msg' ) as $doctorx_hardening_name ) {
 			delete_metadata( 'user', 0, '_drxh_hold_' . get_current_blog_id() . '_' . $doctorx_hardening_name, '', true );
 		}
 	}
-	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s", $wpdb->esc_like( 'doctorx_hardening_activity_fwd_mark_' ) . '%', $wpdb->esc_like( 'doctorx_hardening_activity_fwd_late_' ) . '%', $wpdb->esc_like( 'doctorx_hardening_activity_alert_n_' ) . '%', $wpdb->esc_like( 'drxh_hold_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s", $wpdb->esc_like( 'doctorx_hardening_activity_fwd_mark_' ) . '%', $wpdb->esc_like( 'doctorx_hardening_activity_fwd_late_' ) . '%', $wpdb->esc_like( 'doctorx_hardening_activity_alert_n_' ) . '%', $wpdb->esc_like( 'drxh_hold_' ) . '%', $wpdb->esc_like( 'doctorx_hardening_n4_' ) . '%', $wpdb->esc_like( '_transient_doctorx_hardening_n4_' ) . '%', $wpdb->esc_like( '_transient_timeout_doctorx_hardening_n4_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 }
 
 // First what accounts kept (the same on every site of a network): the sealed keys and the backup
 // codes are what matters most, so they go before the walk through the sites, which can be long.
-foreach ( array( 'drxh_notes_hidden', 'drxh_activity_seen_id', '_drxh_totp', '_drxh_totp_on', '_drxh_totp_last', '_drxh_totp_codes', '_drxh_totp_pending', '_drxh_totp_fails', '_drxh_totp_told', '_drxh_totp_told_lock', '_drxh_mail_code', '_drxh_hold_show', '_drxh_hold_reset', '_drxh_hold_cf', '_drxh_hold_cf_office', '_drxh_hold_cf_stale', '_drxh_hold_guard_msg', '_drxh_hold_sectest', '_drxh_hold_said', '_drxh_hold_imported', '_drxh_hold_backfilled', '_drxh_hold_stopped', '_drxh_hold_ch', '_drxh_hold_places_msg', 'drx_activity_seen_id', '_drx_h_totp', '_drx_h_totp_on', '_drx_h_totp_last', '_drx_h_totp_codes', '_drx_h_totp_pending', '_drx_h_totp_fails', '_drx_h_totp_told', '_drx_h_totp_told_lock', '_drx_h_mail_code' ) as $doctorx_hardening_key ) {
+foreach ( array( 'drxh_notes_hidden', 'drxh_activity_seen_id', '_drxh_totp', '_drxh_totp_on', '_drxh_totp_last', '_drxh_totp_codes', '_drxh_totp_pending', '_drxh_totp_fails', '_drxh_totp_told', '_drxh_totp_told_lock', '_drxh_mail_code', '_drxh_hold_show', '_drxh_hold_reset', '_drxh_hold_cf', '_drxh_hold_cf_office', '_drxh_hold_cf_stale', '_drxh_hold_guard_msg', '_drxh_hold_sectest', '_drxh_hold_said', '_drxh_hold_imported', '_drxh_hold_backfilled', '_drxh_hold_stopped', '_drxh_hold_ch', '_drxh_hold_places_msg', '_drxh_hold_front_msg', '_drxh_app_must', 'drx_activity_seen_id', '_drx_h_totp', '_drx_h_totp_on', '_drx_h_totp_last', '_drx_h_totp_codes', '_drx_h_totp_pending', '_drx_h_totp_fails', '_drx_h_totp_told', '_drx_h_totp_told_lock', '_drx_h_mail_code' ) as $doctorx_hardening_key ) {
 	delete_metadata( 'user', 0, $doctorx_hardening_key, '', true );
 }
 // 0.13.0: the page shown while the database cannot answer, only when this plugin wrote it (its first line says so).

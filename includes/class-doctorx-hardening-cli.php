@@ -81,7 +81,7 @@ if ( defined( 'WP_CLI' ) && WP_CLI && class_exists( 'WP_CLI_Command' ) ) {
 		 */
 		public function guard( $args ) {
 			$on = isset( $args[0] ) && 'on' === $args[0];
-			DoctorX_Hardening_Guard::save( array( 'lockout' => $on ? 1 : 0 ) );
+			DoctorX_Hardening_Guard::switch_to( 'lockout', $on ); // With the steps Settings, Hardening takes after its save.
 			WP_CLI::success( $on ? 'The password-guess lockout is on.' : 'The password-guess lockout is off.' );
 		}
 
@@ -95,7 +95,7 @@ if ( defined( 'WP_CLI' ) && WP_CLI && class_exists( 'WP_CLI_Command' ) ) {
 		 */
 		public function door( $args ) {
 			if ( isset( $args[0] ) && 'off' === $args[0] ) {
-				DoctorX_Hardening_Guard::save( array( 'door' => 0 ) );
+				DoctorX_Hardening_Guard::switch_to( 'door', false );
 				WP_CLI::success( 'The hidden sign-in door is off: the sign-in page is ' . wp_login_url() );
 				return;
 			}

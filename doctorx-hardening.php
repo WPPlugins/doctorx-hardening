@@ -3,7 +3,7 @@
  * Plugin Name: DoctorX Hardening
  * Plugin URI: https://www.doctorx.ca/store/doctorx-hardening/
  * Description: Small, plain protections for a public WordPress site: visitors can no longer list your user accounts or everything your plugins can do, each person can add a code from their phone to their sign-in, a security.txt file tells researchers whom to contact, and an activity record (off until you switch it on) keeps who did what on the site. Each one is on Settings → Hardening.
- * Version: 0.15.2
+ * Version: 0.19.1
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: DoctorX.ca
@@ -18,12 +18,13 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'DOCTORX_HARDENING_VERSION', '0.15.2' );
+define( 'DOCTORX_HARDENING_VERSION', '0.19.1' );
 define( 'DOCTORX_HARDENING_DIR', plugin_dir_path( __FILE__ ) );
 
 require_once DOCTORX_HARDENING_DIR . 'includes/class-doctorx-hardening-hold.php';
 require_once DOCTORX_HARDENING_DIR . 'includes/class-doctorx-hardening-totp.php';
 require_once DOCTORX_HARDENING_DIR . 'includes/class-doctorx-hardening-two-step.php';
+require_once DOCTORX_HARDENING_DIR . 'includes/class-doctorx-hardening-front-app.php'; // Two-step sign-in on the website itself (off until switched on).
 require_once DOCTORX_HARDENING_DIR . 'includes/class-doctorx-hardening-security-txt.php';
 require_once DOCTORX_HARDENING_DIR . 'includes/class-doctorx-hardening.php';
 require_once DOCTORX_HARDENING_DIR . 'includes/class-doctorx-hardening-admin.php';
@@ -46,6 +47,7 @@ require_once DOCTORX_HARDENING_DIR . 'includes/class-doctorx-hardening-guard.php
 require_once DOCTORX_HARDENING_DIR . 'includes/class-doctorx-hardening-trusted-names.php';
 require_once DOCTORX_HARDENING_DIR . 'includes/class-doctorx-hardening-door.php';
 require_once DOCTORX_HARDENING_DIR . 'includes/class-doctorx-hardening-probe-ban.php';
+require_once DOCTORX_HARDENING_DIR . 'includes/class-doctorx-hardening-wave.php'; // 0.16.0: many addresses at once (off until switched on).
 require_once DOCTORX_HARDENING_DIR . 'includes/class-doctorx-hardening-mail-code.php';
 require_once DOCTORX_HARDENING_DIR . 'includes/class-doctorx-hardening-cloudflare.php';
 require_once DOCTORX_HARDENING_DIR . 'includes/class-doctorx-hardening-server-rules.php';
@@ -64,6 +66,7 @@ DoctorX_Hardening::init();
 DoctorX_Hardening_Hold::init(); // What a person is in the middle of, kept in the database: rows past their time go daily.
 DoctorX_Hardening_Activity::init(); // Off by default: then it adds nothing at all.
 DoctorX_Hardening_Guard::init(); // Sign-in guard, hidden door, probe ban, Cloudflare: each off until switched on.
+DoctorX_Hardening_Front_App::init(); // The two-step panel and wall on the website: each off until switched on.
 DoctorX_Hardening_Trusted_Names::init(); // Host names on the trusted list, looked up every 15 minutes: nothing until a name is written there.
 DoctorX_Hardening_Self_Check::init(); // Daily read-only check of private folders and shared caching.
 DoctorX_Hardening_Media_Trees::init(); // Very large folders of pictures and Wordfence's scan: only with Wordfence, nothing changed without the button.

@@ -19,3 +19,8 @@
 #drx-places .drx-places-table td{overflow-wrap:anywhere}
 #drx-places .drx-places-table .num{text-align:right;white-space:nowrap;width:7em}
 @media (max-width:600px){#drx-places .drx-places-table .num{width:auto}}
+/* Many addresses at once (0.16.0). */
+#drx-guard .drx-g-wave{max-width:760px;table-layout:fixed}
+#drx-guard .drx-g-wave-path{overflow-wrap:anywhere}
+#drx-guard .drx-g-wave-hit td{background:#fcf0f1}
+@media (max-width:600px){#drx-guard .drx-g-wave th,#drx-guard .drx-g-wave td{padding:6px 4px;font-size:13px}}

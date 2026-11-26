@@ -126,16 +126,38 @@ final class DoctorX_Hardening_Guard_Admin {
 		return implode( "\n", array_unique( $keep ) );
 	}
 
+	/**
+	 * Two-step sign-in on the website itself: the panel for clients and the wall for people who must use an
+	 * authenticator app. Each is off until ticked.
+	 *
+	 * @param array $s Settings.
+	 */
+	private static function front_rows( array $s ) {
+		echo '<h2 id="drx-front-app">' . esc_html__( 'Two-step sign-in on the website', 'doctorx-hardening' ) . '</h2><table class="form-table" role="presentation"><tr><th scope="row">' . esc_html__( 'Panel', 'doctorx-hardening' ) . '</th><td>';
+		self::check( 'front_panel', $s['front_panel'], __( 'Let signed-in clients set up an authenticator app on the website', 'doctorx-hardening' ), __( 'Put the shortcode [doctorx_hardening_two_step] on a page. Clients use the same app codes and backup codes as the dashboard screen.', 'doctorx-hardening' ) );
+		echo '</td></tr><tr><th scope="row">' . esc_html__( 'Wall', 'doctorx-hardening' ) . '</th><td>';
+		self::check( 'front_wall', $s['front_wall'], __( 'Ask people who must use an authenticator app on every page of the website', 'doctorx-hardening' ), __( 'Until they have set it up, every page of the website shows the set-up panel. After that, a code from the app once per sign-in, also after signing in with an emailed code or another way. Tick "Must use an authenticator app" on a person\'s profile, or choose roles below.', 'doctorx-hardening' ) );
+		echo '<fieldset><legend>' . esc_html__( 'Also required for these roles:', 'doctorx-hardening' ) . '</legend>';
+		foreach ( wp_roles()->roles as $key => $role ) {
+			echo '<label style="display:inline-block;margin-right:1em"><input type="checkbox" name="nocell_roles[]" value="' . esc_attr( $key ) . '" ' . checked( in_array( $key, $s['nocell_roles'], true ), true, false ) . '> ' . esc_html( translate_user_role( $role['name'] ) ) . '</label>';
+		}
+		echo '</fieldset><p class="description">' . esc_html__( 'A person with a mobile number on file is not asked (another plugin can say so through the filter doctorx_hardening_mobile_on_file). Administrators are asked only when their own profile says so.', 'doctorx-hardening' ) . '</p>';
+		if ( ! DoctorX_Hardening::is_on( 'two_step' ) ) {
+			echo '<p><strong>' . esc_html__( '"Offer two-step sign-in" is off on the first tab, so nothing is shown on the website while it is off.', 'doctorx-hardening' ) . '</strong></p>';
+		}
+		echo '</td></tr></table>';
+	}
+
 	public static function do_save() {
 		self::guard( 'save' );
 		$old  = DoctorX_Hardening_Guard::settings();
 		$new  = array();
 		$said = array();
 		$warn = false;
-		foreach ( array( 'lockout', 'lock_names', 'one_message', 'no_app_passwords', 'no_xmlrpc', 'no_embed_author', 'hide_version', 'require_2fa', 'mail_code', 'door', 'probe_ban', 'cf_purge', 'real_ip', 'proxy_cf' ) as $k ) {
+		foreach ( array( 'lockout', 'lock_names', 'one_message', 'no_app_passwords', 'no_xmlrpc', 'no_embed_author', 'hide_version', 'require_2fa', 'mail_code', 'door', 'probe_ban', 'cf_purge', 'real_ip', 'proxy_cf', 'any404', 'cf_bans_auto', 'wave_watch', 'wave_mail', 'cf_apo', 'front_panel', 'front_wall' ) as $k ) {
 			$new[ $k ] = '' !== (string) self::post( $k ) ? 1 : 0;
 		}
-		foreach ( array( 'lock_fails', 'lock_hours', 'lock_days', 'soft_minutes', 'probe_hits', 'probe_days' ) as $k ) {
+		foreach ( array( 'lock_fails', 'lock_hours', 'lock_days', 'soft_minutes', 'probe_hits', 'probe_days', 'any404_hits', 'wave_ips' ) as $k ) {
 			$new[ $k ] = (int) self::post( $k, $old[ $k ] );
 		}
 		$dropped         = array();
@@ -174,6 +196,8 @@ final class DoctorX_Hardening_Guard_Admin {
 		}
 		$roles = array_map( 'sanitize_key', (array) self::post( 'require_roles', array() ) );
 		$new['require_roles'] = array_values( array_intersect( $roles, array_keys( wp_roles()->roles ) ) );
+		$nocell               = array_map( 'sanitize_key', (array) self::post( 'nocell_roles', array() ) );
+		$new['nocell_roles']  = array_values( array_intersect( $nocell, array_keys( wp_roles()->roles ) ) );
 		$from = sanitize_text_field( (string) self::post( 'require_from' ) );
 		$new['require_from'] = preg_match( '/^\d{4}-\d{2}-\d{2}$/', $from ) ? $from : '';
 		if ( $new['require_2fa'] && ! $new['require_roles'] ) {
@@ -600,6 +624,7 @@ final class DoctorX_Hardening_Guard_Admin {
 		echo '</td></tr><tr><th scope="row">' . esc_html__( 'Code by email', 'doctorx-hardening' ) . '</th><td>';
 		self::check( 'mail_code', $s['mail_code'], __( 'Offer "Email me a code instead" on the code page', 'doctorx-hardening' ), __( 'For somebody without their phone: eight digits to the account\'s own email address, good once for ten minutes. Wrong tries count under the same limits as wrong codes from the app. Weaker than the app: whoever has both the password and the email account gets in.', 'doctorx-hardening' ) );
 		echo '</td></tr></table>';
+		self::front_rows( $s );
 
 		echo '<h2 id="drx-door">' . esc_html__( 'Hidden sign-in door', 'doctorx-hardening' ) . '</h2><table class="form-table" role="presentation"><tr><th scope="row">' . esc_html__( 'Door', 'doctorx-hardening' ) . '</th><td>';
 		if ( is_multisite() ) {
@@ -625,9 +650,24 @@ final class DoctorX_Hardening_Guard_Admin {
 		self::number( 'probe_hits', $s['probe_hits'], __( 'Different addresses within an hour', 'doctorx-hardening' ), 2, 50 );
 		self::number( 'probe_days', $s['probe_days'], __( 'ban for days', 'doctorx-hardening' ), 1, 90 );
 		echo '</p></td></tr>';
+		echo '<tr><th scope="row">' . esc_html__( 'Any "not found"', 'doctorx-hardening' ) . '</th><td>';
+		self::check( 'any404', $s['any404'], __( 'Also ban an address that gets many "not found" answers of any kind', 'doctorx-hardening' ), __( 'For scanners that try page after page that is not there. Missing images, scripts, styles and fonts are not counted, nor are signed-in people, crawlers and trusted addresses. At most five addresses are banned this way in five minutes. When more than 75 addresses reach the count in the same five minutes, nobody is banned for it (a broken link or a moved page does that) and this screen says so. Works while the probe ban above is on, with the same days.', 'doctorx-hardening' ) );
+		echo '<p>';
+		self::number( 'any404_hits', $s['any404_hits'], __( '"Not found" answers within five minutes', 'doctorx-hardening' ), 10, 500 );
+		echo '</p>';
+		$any = DoctorX_Hardening_Probe_Ban::any_state();
+		if ( ! empty( $any['stopped'] ) && (int) $any['stopped'] > time() - DAY_IN_SECONDS ) {
+			/* translators: %s: how long ago */
+			echo '<p class="notice notice-warning inline" id="drx-g-any-stopped" style="padding:8px 12px">' . esc_html( sprintf( __( 'More than 75 addresses reached the count in the same five minutes %s ago, so nobody was banned for it then. A link on the site may point to a page that is gone.', 'doctorx-hardening' ), human_time_diff( (int) $any['stopped'] ) ) ) . '</p>';
+		}
+		echo '</td></tr>';
 		echo '<tr><th scope="row">' . esc_html__( 'Cloudflare', 'doctorx-hardening' ) . '</th><td>';
 		self::check( 'cf_purge', $s['cf_purge'], __( 'When a page changes, have Cloudflare forget it', 'doctorx-hardening' ), __( 'The changed page, the home page and the feed, with the token below (it needs the "Cache Purge" permission). Other DoctorX plugins can ask for more addresses.', 'doctorx-hardening' ) );
+		self::check( 'cf_bans_auto', $s['cf_bans_auto'], __( 'Send new bans to Cloudflare by themselves', 'doctorx-hardening' ), __( 'A minute after a ban, the ban list goes to Cloudflare as managed challenges for this site\'s zone, the same as the send button under "Banned addresses", and bans that ended are taken away. It needs the token below with the "Firewall Services" permission.', 'doctorx-hardening' ) );
+		self::check( 'cf_apo', $s['cf_apo'], __( 'Tell Cloudflare APO which pages it may keep', 'doctorx-hardening' ), __( 'For a site that uses Cloudflare\'s Automatic Platform Optimization: each page says "cf-edge-cache: cache" for visitors who are not signed in and "no-cache" for signed-in people, so Cloudflare can answer visitors from its edge while the site is slow or down. Cloudflare\'s own plugin sends the same header: tick this when you do not use it.', 'doctorx-hardening' ) );
 		echo '</td></tr></table>';
+		DoctorX_Hardening_Probe_Ban::remember_unnamed(); // A proxy that is not named, seen on this screen: its address is not counted.
+		self::wave_section( $s );
 		submit_button( __( 'Save these settings', 'doctorx-hardening' ) );
 		echo '</form>';
 		// The Update button above belongs to this form (its own nonce): pressing Enter in the settings never fetches.
@@ -638,6 +678,7 @@ final class DoctorX_Hardening_Guard_Admin {
 
 		self::paused_list();
 		self::bans_list();
+		self::wave_panel();
 		self::cloudflare_section();
 		self::rules_section();
 		DoctorX_Hardening_Self_Check::section();
@@ -684,6 +725,48 @@ final class DoctorX_Hardening_Guard_Admin {
 			echo esc_html__( '(the address the request came from)', 'doctorx-hardening' );
 		}
 		echo '</td></tr></tbody></table></div>';
+	}
+
+	private static function wave_section( array $s ) {
+		echo '<h2 id="drx-wave">' . esc_html__( 'Many addresses at once', 'doctorx-hardening' ) . '</h2><table class="form-table" role="presentation"><tr><th scope="row">' . esc_html__( 'Waves', 'doctorx-hardening' ) . '</th><td>';
+		self::check( 'wave_watch', $s['wave_watch'], __( 'Count, in five-minute windows, how many addresses ask for pages', 'doctorx-hardening' ), __( 'Visitors who are not signed in, and how many of them are turned away (banned). The last three hours are shown below. No address is kept: only a short coded name for five minutes. A visitor already seen in the window costs one read and no write.', 'doctorx-hardening' ) );
+		echo '<p>';
+		self::number( 'wave_ips', $s['wave_ips'], __( 'A wave from this many different addresses (or turned away) in five minutes', 'doctorx-hardening' ), 20, 100000 );
+		echo '</p>';
+		self::check( 'wave_mail', $s['wave_mail'], __( 'Mail me when a wave comes', 'doctorx-hardening' ), __( 'One short mail to the administration address of Settings, General, with the counts and the pages asked most. After a mail, no other one for four hours. Works while the counting above is on.', 'doctorx-hardening' ) );
+		echo '<p class="description">' . esc_html__( 'A server whose PHP workers are all busy cannot run WordPress, so that part of a wave is not counted here. The lane ceilings in "Lines for your web server" keep each lane of traffic to its share.', 'doctorx-hardening' ) . '</p>';
+		echo '</td></tr></table>';
+	}
+
+	/** Many addresses at once: the last three hours (shown while the counting is on, or while it holds windows). */
+	private static function wave_panel() {
+		$hist = DoctorX_Hardening_Wave::history();
+		if ( ! DoctorX_Hardening_Guard::on( 'wave_watch' ) && ! $hist ) {
+			return;
+		}
+		echo '<h2 id="drx-wave-panel">' . esc_html__( 'The last three hours', 'doctorx-hardening' ) . '</h2>';
+		$rows  = DoctorX_Hardening_Wave::rows();
+		$waves = count( array_filter( wp_list_pluck( $rows, 'wave' ) ) );
+		$busy  = array_filter(
+			$rows,
+			static function ( $r ) {
+				return (int) $r['ips'] > 0 || (int) $r['away'] > 0;
+			}
+		);
+		/* translators: %d: how many windows */
+		echo '<p id="drx-g-wave-sum" role="status">' . esc_html( $waves ? sprintf( _n( '%d five-minute window reached the wave number.', '%d five-minute windows reached the wave number.', $waves, 'doctorx-hardening' ), $waves ) : __( 'No wave in the last three hours.', 'doctorx-hardening' ) ) . '</p>';
+		if ( ! $busy ) {
+			echo '<p>' . esc_html__( 'Nothing counted yet. A window is added up when the next one starts.', 'doctorx-hardening' ) . '</p>';
+			return;
+		}
+		echo '<table class="widefat striped drx-g-wave"><thead><tr><th scope="col">' . esc_html__( 'Five minutes from', 'doctorx-hardening' ) . '</th><th scope="col">' . esc_html__( 'Addresses', 'doctorx-hardening' ) . '</th><th scope="col">' . esc_html__( 'Turned away', 'doctorx-hardening' ) . '</th><th scope="col">' . esc_html__( 'Asked most', 'doctorx-hardening' ) . '</th></tr></thead><tbody>';
+		foreach ( array_slice( $busy, 0, 36 ) as $r ) {
+			$top = (array) $r['p'];
+			$top = $top ? (string) array_key_first( $top ) : '';
+			echo '<tr' . ( ! empty( $r['wave'] ) ? ' class="drx-g-wave-hit"' : '' ) . '><td>' . esc_html( wp_date( get_option( 'time_format' ), (int) $r['w'] * DoctorX_Hardening_Wave::WINDOW ) ) . ( ! empty( $r['wave'] ) ? ' <strong>' . esc_html__( 'wave', 'doctorx-hardening' ) . '</strong>' : '' ) . '</td><td>' . esc_html( ( ! empty( $r['full'] ) ? __( 'at least', 'doctorx-hardening' ) . ' ' : '' ) . number_format_i18n( (int) $r['ips'] ) ) . '</td><td>' . esc_html( number_format_i18n( (int) $r['away'] ) ) . '</td><td class="drx-g-wave-path">' . esc_html( $top ) . '</td></tr>';
+		}
+		echo '</tbody></table>';
+		echo '<p class="description">' . esc_html__( 'Quiet windows are left out. Numbers in the page paths are shown as N.', 'doctorx-hardening' ) . '</p>';
 	}
 
 	private static function lift_button( $action, $ip, $label ) {
@@ -1029,7 +1112,7 @@ final class DoctorX_Hardening_Guard_Admin {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$pick = isset( $_GET['pieces'] ) ? array_intersect( array_map( 'sanitize_key', (array) wp_unslash( $_GET['pieces'] ) ), array_keys( $all ) ) : DoctorX_Hardening_Server_Rules::default_pieces();
 		echo '<h2 id="drx-rules">' . esc_html__( 'Lines for your web server', 'doctorx-hardening' ) . '</h2>';
-		echo '<p class="description" style="max-width:760px">' . esc_html__( 'WordPress cannot change the web server itself. Choose what you want, then copy the lines (or download them) and give them to your web host. Each piece says how to undo it. Nothing here turns away a search engine or an AI assistant.', 'doctorx-hardening' ) . '</p>';
+		echo '<p class="description" style="max-width:760px">' . esc_html__( 'WordPress cannot change the web server itself. Choose what you want, then copy the lines (or download them) and give them to your web host. Each piece says how to undo it. Nothing here turns away a search engine or an AI answer engine. The AI training piece is left unticked until you tick it.', 'doctorx-hardening' ) . '</p>';
 		self::lines_note();
 		echo '<form method="get" action="' . esc_url( admin_url( 'options-general.php' ) ) . '#drx-rules"><input type="hidden" name="page" value="' . esc_attr( DoctorX_Hardening_Admin::SLUG ) . '"><input type="hidden" name="tab" value="' . esc_attr( self::TAB ) . '"><fieldset><legend class="screen-reader-text">' . esc_html__( 'Pieces', 'doctorx-hardening' ) . '</legend>';
 		foreach ( $all as $k => $p ) {

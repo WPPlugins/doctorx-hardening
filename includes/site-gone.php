@@ -24,7 +24,7 @@ if ( ! function_exists( 'doctorx_hardening_site_tables' ) ) {
 	 * @param int $site_id The site.
 	 */
 	function doctorx_hardening_site_meta_clear( $site_id ) {
-		foreach ( array( 'show', 'reset', 'cf', 'cf_office', 'cf_stale', 'guard_msg', 'sectest', 'said', 'imported', 'backfilled', 'stopped', 'ch', 'places_msg' ) as $name ) {
+		foreach ( array( 'show', 'reset', 'cf', 'cf_office', 'cf_stale', 'guard_msg', 'sectest', 'said', 'imported', 'backfilled', 'stopped', 'ch', 'places_msg', 'front_msg' ) as $name ) {
 			delete_metadata( 'user', 0, '_drxh_hold_' . (int) $site_id . '_' . $name, '', true );
 		}
 	}
