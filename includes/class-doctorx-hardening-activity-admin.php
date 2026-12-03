@@ -576,7 +576,7 @@ final class DoctorX_Hardening_Activity_Admin {
 		} elseif ( ! $jsonl ) {
 			fwrite( $fh, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 			if ( ! $no_head ) {
-				fputcsv( $fh, $head );
+				fputcsv( $fh, $head, ',', '"', '\\' );
 			}
 		}
 		for ( $page = 1; $n < self::EXPORT_MAX; $page++ ) {
@@ -623,7 +623,7 @@ final class DoctorX_Hardening_Activity_Admin {
 					fwrite( $fh, '<tr><td>' . esc_html( $line['last_date'] ) . '</td><td>' . esc_html( DoctorX_Hardening_Activity::who( $r ) ) . '</td><td>' . esc_html( $line['message'] ) . '</td><td>' . (int) $line['count'] . '</td><td>' . esc_html( DoctorX_Hardening_Activity::logger_name( $r->logger ) ) . '</td><td>' . esc_html( $line['level'] ) . '</td><td>' . esc_html( trim( $line['ip'] . ( '' !== (string) $line['x_forwarded_for'] ? ' (' . $line['x_forwarded_for'] . ')' : '' ) ) ) . '</td></tr>' . "\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 				} else {
 					$line['context'] = wp_json_encode( $line['context'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR );
-					fputcsv( $fh, array_map( array( __CLASS__, 'csv_safe' ), $line ) );
+					fputcsv( $fh, array_map( array( __CLASS__, 'csv_safe' ), $line ), ',', '"', '\\' );
 				}
 				++$n;
 			}
@@ -641,7 +641,7 @@ final class DoctorX_Hardening_Activity_Admin {
 			} elseif ( $html ) {
 				fwrite( $fh, '<tr><td colspan="7">' . esc_html( $note ) . '</td></tr>' ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 			} else {
-				fputcsv( $fh, array( '', '', '', '', '', '', '', $note ) );
+				fputcsv( $fh, array( '', '', '', '', '', '', '', $note ), ',', '"', '\\' );
 			}
 		}
 		if ( $json ) {

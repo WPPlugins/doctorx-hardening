@@ -4,7 +4,7 @@ Tags: security, two-factor authentication, activity log, user enumeration, secur
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.19.1
+Stable tag: 0.19.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 
@@ -310,6 +310,9 @@ All code is included unminified. The picture you scan when setting up two-step s
 
 == Changelog ==
 
+= 0.19.2 =
+* PHP 8.4 to 8.6: no deprecation notice when the activity record is downloaded as a CSV file.
+
 = 0.19.1 =
 * The backup codes and the note shown once on the website panel now wait for the page the person opens: a panel built where nobody sees it (a REST answer, a feed, an embed, a background request) no longer uses them up, and a second panel on the same page shows them too.
 * With "Send new bans to Cloudflare by themselves" on, the list goes again a minute after a ban ends, so Cloudflare takes ended bans away on time.
@@ -421,8 +424,8 @@ All code is included unminified. The picture you scan when setting up two-step s
 
 == Upgrade Notice ==
 
-= 0.19.1 =
-Backup codes on the website panel wait for the page the person opens. New parts since 0.15.2, each off until you switch it on: a "not found" count, a watch on many addresses at once, two-step sign-in on the website, a header for Cloudflare APO and more lines for your web server.
+= 0.19.2 =
+No deprecation notice on PHP 8.4 to 8.6 when the activity record is downloaded as a CSV file. New since 0.15.2, each off until you switch it on: a "not found" count, a watch on many addresses at once, two-step sign-in on the website, a Cloudflare APO header, more web server lines.
 
 = 0.6.8 =
 First release on WordPress.org.

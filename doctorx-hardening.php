@@ -3,7 +3,7 @@
  * Plugin Name: DoctorX Hardening
  * Plugin URI: https://www.doctorx.ca/store/doctorx-hardening/
  * Description: Small, plain protections for a public WordPress site: visitors can no longer list your user accounts or everything your plugins can do, each person can add a code from their phone to their sign-in, a security.txt file tells researchers whom to contact, and an activity record (off until you switch it on) keeps who did what on the site. Each one is on Settings → Hardening.
- * Version: 0.19.1
+ * Version: 0.19.2
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: DoctorX.ca
@@ -18,7 +18,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'DOCTORX_HARDENING_VERSION', '0.19.1' );
+define( 'DOCTORX_HARDENING_VERSION', '0.19.2' );
 define( 'DOCTORX_HARDENING_DIR', plugin_dir_path( __FILE__ ) );
 
 require_once DOCTORX_HARDENING_DIR . 'includes/class-doctorx-hardening-hold.php';
