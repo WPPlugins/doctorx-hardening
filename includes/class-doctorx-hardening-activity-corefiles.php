@@ -18,80 +18,19 @@ final class DoctorX_Hardening_Activity_Core_Files {
 
 	const STATE = 'doctorx_hardening_activity_core_files';
 
-	/** @return string The folder WordPress lives in (a test may point it elsewhere). */
-	private static function root() {
-		/**
-		 * The folder whose files are compared with WordPress's checksums.
-		 *
-		 * @param string $root ABSPATH.
-		 */
-		return trailingslashit( (string) apply_filters( 'doctorx_hardening_activity_core_root', ABSPATH ) );
-	}
-
-	/** @return string[] The languages to try: the site's package, the site's language, then English. */
-	private static function locales() {
-		global $wp_local_package;
-		return array_values( array_unique( array_filter( array( is_string( $wp_local_package ) && '' !== $wp_local_package ? $wp_local_package : 'en_US', get_locale(), 'en_US' ) ) ) );
-	}
-
 	/**
-	 * Compare every core file with the published checksums.
+	 * Compare every core file with the published checksums (the shared code in DoctorX_Hardening_Core_Sums, which
+	 * the scan uses too).
 	 *
 	 * @return array|WP_Error { files: array file => { file, issue, expected_hash, actual_hash }, checked: int, locales: string[] }
 	 */
 	public static function scan() {
-		global $wp_version;
-		if ( ! function_exists( 'get_core_checksums' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/update.php';
+		$res = DoctorX_Hardening_Core_Sums::compare();
+		if ( is_wp_error( $res ) ) {
+			return $res;
 		}
-		$locales = self::locales();
-		$primary = array_shift( $locales );
-		$sums    = get_core_checksums( $wp_version, $primary );
-		if ( ! is_array( $sums ) || ! $sums ) {
-			/* translators: 1: WordPress version, 2: language */
-			return new WP_Error( 'core_files_check_failed', sprintf( __( 'Could not get the checksums of WordPress %1$s (%2$s) from WordPress.org.', 'doctorx-hardening' ), $wp_version, $primary ) );
-		}
-		$root    = self::root();
-		$others  = null;
-		$found   = array();
-		$checked = 0;
-		$used    = array( $primary );
-		foreach ( $sums as $file => $expected ) {
-			if ( 0 === strpos( (string) $file, 'wp-content' ) ) {
-				continue;
-			}
-			++$checked;
-			$path = $root . $file;
-			if ( ! file_exists( $path ) ) {
-				$found[ $file ] = array( 'file' => $file, 'issue' => 'missing', 'expected_hash' => $expected, 'actual_hash' => null );
-				continue;
-			}
-			$actual = md5_file( $path );
-			if ( false === $actual ) {
-				$found[ $file ] = array( 'file' => $file, 'issue' => 'unreadable', 'expected_hash' => $expected, 'actual_hash' => null );
-				continue;
-			}
-			if ( $actual === $expected ) {
-				continue;
-			}
-			if ( null === $others ) {
-				$others = array();
-				foreach ( $locales as $loc ) {
-					$o = get_core_checksums( $wp_version, $loc );
-					if ( is_array( $o ) && $o ) {
-						$others[ $loc ] = $o;
-						$used[]         = $loc;
-					}
-				}
-			}
-			foreach ( $others as $o ) {
-				if ( isset( $o[ $file ] ) && $o[ $file ] === $actual ) {
-					continue 2; // The official file of another language the site may use.
-				}
-			}
-			$found[ $file ] = array( 'file' => $file, 'issue' => 'modified', 'expected_hash' => $expected, 'actual_hash' => $actual );
-		}
-		return array( 'files' => $found, 'checked' => $checked, 'locales' => $used );
+		unset( $res['next'] );
+		return $res;
 	}
 
 	/**

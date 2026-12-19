@@ -8,6 +8,10 @@
 
 defined( 'ABSPATH' ) || exit;
 
+// This screen shows the Wordfence import box and links the Sign-in extras and Firewall tabs, wherever it is loaded from.
+require_once __DIR__ . '/class-doctorx-hardening-login-admin.php';
+require_once __DIR__ . '/class-doctorx-hardening-firewall-admin.php';
+
 final class DoctorX_Hardening_Guard_Admin {
 
 	const TAB = 'guard';
@@ -675,6 +679,7 @@ final class DoctorX_Hardening_Guard_Admin {
 		wp_nonce_field( 'drxh_guard_cf_ranges', '_wpnonce', true );
 		echo '</form>';
 		DoctorX_Hardening_Down_Page::section();
+		DoctorX_Hardening_Login_Admin::import_box(); // Bring over Wordfence's settings: a preview first, then Apply.
 
 		self::paused_list();
 		self::bans_list();

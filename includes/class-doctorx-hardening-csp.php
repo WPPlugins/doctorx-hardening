@@ -950,7 +950,7 @@ final class DoctorX_Hardening_Csp {
 				return sprintf( __( "WebAssembly: add 'wasm-unsafe-eval' to %s.", 'doctorx-hardening' ), $dir );
 			case 'data':
 			case 'blob':
-				/* translators: 1: source such as data:, 2: directive name */
+				/* translators: 1: a source such as data: or an origin such as https://example.com, 2: directive name */
 				return sprintf( __( 'Add %1$s to %2$s.', 'doctorx-hardening' ), $origin . ':', $dir );
 			case 'self':
 				/* translators: %s: directive name */
@@ -963,7 +963,7 @@ final class DoctorX_Hardening_Csp {
 		if ( '' === $o ) {
 			return '';
 		}
-		/* translators: 1: an origin such as https://example.com, 2: directive name */
+		/* translators: 1: a source such as data: or an origin such as https://example.com, 2: directive name */
 		return sprintf( __( 'Add %1$s to %2$s.', 'doctorx-hardening' ), $o === self::origin_of( home_url( '/' ) ) ? "'self'" : $o, $dir );
 	}
 

@@ -79,6 +79,9 @@ final class DoctorX_Hardening_Two_Step {
 	/** A page of the website itself that the buttons go back to (the two-step panel on the website: '' = this plugin's own screen). */
 	public static $back_to = '';
 
+	/** True where two-step sign-in is off and only the emailed code of a doubtful sign-in is asked (see init_mail_step()). */
+	private static $mail_step_only = false;
+
 	/** Every user-meta key this class writes (for the uninstaller). */
 	public static function meta_keys() {
 		return array( self::META_SECRET, self::META_ON, self::META_LAST, self::META_CODES, self::META_PENDING, self::META_FAILS, self::META_TOLD, self::META_TOLD_L );
@@ -172,6 +175,28 @@ final class DoctorX_Hardening_Two_Step {
 			add_action( 'admin_footer', array( __CLASS__, 'reset_form' ) );
 			add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		}
+	}
+
+	/**
+	 * Where two-step sign-in is switched off or not offered (a multisite network), the sign-in
+	 * extras can still ask a doubtful sign-in for a code sent by email: only the page that asks
+	 * for it is hooked up, and nobody is asked for a code from an app.
+	 */
+	public static function init_mail_step() {
+		if ( has_action( 'login_form_drxh2fa', array( __CLASS__, 'challenge_page' ) ) ) {
+			return; // Two-step sign-in is hooked up already: it asks for the emailed code itself.
+		}
+		self::$mail_step_only = true;
+		add_filter( 'secure_signon_cookie', array( __CLASS__, 'note_remember' ), 10, 2 );
+		add_filter( 'login_display_language_dropdown', array( __CLASS__, 'no_language_menu' ) );
+		add_action( 'wp_authenticate', array( __CLASS__, 'note_signon' ), 1 );
+		add_action( 'wp_login', array( __CLASS__, 'signon_over' ), 1 );
+		add_action( 'wp_login_failed', array( __CLASS__, 'signon_over' ), 1 );
+		add_filter( 'authenticate', array( __CLASS__, 'before_password' ), 0 );
+		add_action( 'application_password_did_authenticate', array( __CLASS__, 'note_app_password' ) );
+		add_filter( 'authenticate', array( __CLASS__, 'after_password' ), PHP_INT_MAX - 100, 3 );
+		add_action( 'login_form_drxh2fa', array( __CLASS__, 'challenge_page' ) );
+		add_filter( 'wp_login_errors', array( __CLASS__, 'login_notes' ) );
 	}
 
 	/* --------------------------------------------------------------- keeping secrets */
@@ -602,12 +627,67 @@ final class DoctorX_Hardening_Two_Step {
 			return $mine ? 'app' : '';
 		}
 		$code = DoctorX_Hardening_TOTP::clean_backup_code( $typed );
-		if ( '' === $code || ! $backup_ok ) {
+		$wf   = self::wordfence_code( $typed );
+		if ( ( '' === $code && '' === $wf ) || ! $backup_ok ) {
 			return '';
 		}
-		$gone = $wpdb->delete( $wpdb->usermeta, array( 'user_id' => $user_id, 'meta_key' => self::META_CODES, 'meta_value' => self::code_hash( $user_id, $code ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.SlowDBQuery
+		// A recovery code carried over from Wordfence (sixteen letters and digits from 0-9 and a-f) is kept as "wf:" and the
+		// code. Such a code can also have the shape of one of our own codes, so both are tried, each with the same one-row delete.
+		$gone = 0;
+		foreach ( array_filter( array( $code, '' !== $wf ? 'wf:' . $wf : '' ) ) as $one ) {
+			$gone = $wpdb->delete( $wpdb->usermeta, array( 'user_id' => $user_id, 'meta_key' => self::META_CODES, 'meta_value' => self::code_hash( $user_id, $one ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.SlowDBQuery
+			if ( $gone ) {
+				break;
+			}
+		}
 		wp_cache_delete( $user_id, 'user_meta' );
 		return $gone ? 'backup' : '';
+	}
+
+	/**
+	 * A recovery code from Wordfence, cleaned: Wordfence shows sixteen characters from 0-9 and a-f,
+	 * often in groups of four ("1a2b 3c4d 5e6f 7a8b").
+	 *
+	 * @param string $typed What was typed.
+	 * @return string The sixteen characters in small letters, or '' when it is not one.
+	 */
+	public static function wordfence_code( $typed ) {
+		$code = strtolower( (string) preg_replace( '/[\s-]+/', '', (string) $typed ) );
+		return preg_match( '/^[a-f0-9]{16}$/', $code ) ? $code : '';
+	}
+
+	/**
+	 * Carry a person's authenticator over from Wordfence (the import of Wordfence's settings). The
+	 * secret is sealed as our own are; the recovery codes are kept as hashes, one row each, so each
+	 * works once as a backup code. Nobody who already has two-step sign-in here is touched.
+	 *
+	 * @param int      $user_id User.
+	 * @param string   $secret  Base32 secret.
+	 * @param string[] $codes   Wordfence recovery codes (sixteen characters from 0-9 and a-f each).
+	 * @return bool Whether it was carried over.
+	 */
+	public static function import_secret( $user_id, $secret, array $codes ) {
+		$user_id = (int) $user_id;
+		$secret  = strtoupper( (string) $secret );
+		if ( $user_id <= 0 || ! get_userdata( $user_id ) || self::is_on( $user_id ) || '' === DoctorX_Hardening_TOTP::base32_decode( $secret ) ) {
+			return false;
+		}
+		self::mark_key();
+		update_user_meta( $user_id, self::META_SECRET, self::seal( $secret ) );
+		update_user_meta( $user_id, self::META_ON, time() );
+		update_user_meta( $user_id, self::META_LAST, 0 );
+		delete_user_meta( $user_id, self::META_PENDING );
+		delete_user_meta( $user_id, self::META_FAILS );
+		delete_user_meta( $user_id, self::META_CODES );
+		foreach ( $codes as $code ) {
+			$code = self::wordfence_code( $code );
+			if ( '' !== $code ) {
+				add_user_meta( $user_id, self::META_CODES, self::code_hash( $user_id, 'wf:' . $code ) );
+			}
+		}
+		/** This action is documented in switch_on(). */
+		do_action( 'doctorx_hardening_two_step_switched', $user_id, 'on' );
+		return true;
 	}
 
 	/* ------------------------------------------------------------------ wrong codes */
@@ -621,7 +701,7 @@ final class DoctorX_Hardening_Two_Step {
 	 * @return bool
 	 */
 	public static function looks_like_code( $typed, $backup_ok = true ) {
-		return (bool) preg_match( '/^\d{6}$/', (string) preg_replace( '/[\s-]+/', '', (string) $typed ) ) || ( $backup_ok && '' !== DoctorX_Hardening_TOTP::clean_backup_code( $typed ) ) || ( DoctorX_Hardening_Mail_Code::$signin && DoctorX_Hardening_Mail_Code::looks( $typed ) );
+		return (bool) preg_match( '/^\d{6}$/', (string) preg_replace( '/[\s-]+/', '', (string) $typed ) ) || ( $backup_ok && ( '' !== DoctorX_Hardening_TOTP::clean_backup_code( $typed ) || '' !== self::wordfence_code( $typed ) ) ) || ( DoctorX_Hardening_Mail_Code::$signin && DoctorX_Hardening_Mail_Code::looks( $typed ) );
 	}
 
 	/**
@@ -777,8 +857,9 @@ final class DoctorX_Hardening_Two_Step {
 	 * @param int    $user_id   User.
 	 * @param string $typed     What they typed.
 	 * @param bool   $backup_ok Whether a backup code will do.
-	 * @param string $where     'signin' (the code page, after a right password) or 'screen'
-	 *                          (the person's own screen, signed in): decides what a warning says.
+	 * @param string $where     'signin' (the code page, after a right password), 'screen'
+	 *                          (the person's own screen, signed in), or 'mail' (an emailed code asked
+	 *                          of somebody without two-step sign-in): decides what a warning says.
 	 * @return string 'app' or 'backup' (right), 'wrong', or 'locked' (not looked at).
 	 */
 	public static function try_code( $user_id, $typed, $backup_ok = true, $where = 'signin' ) {
@@ -833,7 +914,7 @@ final class DoctorX_Hardening_Two_Step {
 				delete_user_meta( $user_id, self::META_TOLD ); // The mail system did not take it: the next wrong code tries again.
 			}
 		}
-		if ( $now_locked && (int) get_user_meta( $user_id, self::META_TOLD_L, true ) < time() - DAY_IN_SECONDS ) {
+		if ( $now_locked && 'mail' !== $where && (int) get_user_meta( $user_id, self::META_TOLD_L, true ) < time() - DAY_IN_SECONDS ) {
 			// Locked. They are told (once a day at most, however long somebody keeps trying).
 			update_user_meta( $user_id, self::META_TOLD_L, time() );
 			// (Wrong codes arriving in the same instant can leave fewer on the count than made the lock:
@@ -1057,8 +1138,22 @@ final class DoctorX_Hardening_Two_Step {
 	 * @return WP_User|WP_Error|null
 	 */
 	public static function after_password( $user, $username = '', $password = '' ) {
-		if ( ! ( $user instanceof WP_User ) || ! self::asked_of( $user->ID ) ) {
+		if ( ! ( $user instanceof WP_User ) ) {
 			return $user;
+		}
+		$mail_only = false;
+		if ( self::$mail_step_only || ! self::asked_of( $user->ID ) ) {
+			/**
+			 * Ask somebody who has no two-step sign-in for a code sent to their email address before this
+			 * sign-in goes on. The sign-in extras say yes when the reCAPTCHA check found the sign-in doubtful.
+			 *
+			 * @param bool    $ask  False by default.
+			 * @param WP_User $user Whose password was right.
+			 */
+			$mail_only = (bool) apply_filters( 'doctorx_hardening_sign_in_needs_mail_code', false, $user );
+			if ( ! $mail_only ) {
+				return $user;
+			}
 		}
 		if ( (int) $user->ID === self::$app_password || '' === (string) $password ) {
 			return $user; // This account's application password (its own key), or no password at all (a cookie being read).
@@ -1067,6 +1162,19 @@ final class DoctorX_Hardening_Two_Step {
 			&& ! ( defined( 'XMLRPC_REQUEST' ) && XMLRPC_REQUEST )
 			&& ! ( defined( 'REST_REQUEST' ) && REST_REQUEST )
 			&& ! wp_doing_ajax();
+		if ( $mail_only && ! $browser_form ) {
+			return $user; // The emailed code is asked only on a sign-in form in a browser.
+		}
+		/**
+		 * Let somebody with two-step sign-in in without a code from this browser, because they asked
+		 * the site to remember it (the sign-in extras keep that list).
+		 *
+		 * @param bool    $skip False by default.
+		 * @param WP_User $user Whose password was right.
+		 */
+		if ( ! $mail_only && $browser_form && apply_filters( 'doctorx_hardening_two_step_remembered', false, $user ) ) {
+			return $user;
+		}
 		if ( ! $browser_form ) {
 			return new WP_Error(
 				'drx_two_step_needed',
@@ -1086,10 +1194,16 @@ final class DoctorX_Hardening_Two_Step {
 		// phpcs:disable WordPress.Security.NonceVerification
 		$to      = isset( $_REQUEST['redirect_to'] ) && is_string( $_REQUEST['redirect_to'] ) ? wp_sanitize_redirect( wp_unslash( $_REQUEST['redirect_to'] ) ) : ''; // Checked again by wp_safe_redirect() when used.
 		$interim = isset( $_REQUEST['interim-login'] );
-		$token   = self::start_challenge( $user->ID, null !== self::$remember ? self::$remember : ! empty( $_POST['rememberme'] ), $to, $interim );
+		$token   = self::start_challenge( $user->ID, null !== self::$remember ? self::$remember : ! empty( $_POST['rememberme'] ), $to, $interim, $mail_only );
 		// phpcs:enable
 		self::$signon   = false;
 		self::$remember = null;
+		if ( $mail_only ) {
+			// The code goes out at once; the page that asks for it can send another.
+			DoctorX_Hardening_Mail_Code::$forced = true;
+			DoctorX_Hardening_Mail_Code::send( $user->ID, $token, 'mail' );
+			DoctorX_Hardening_Mail_Code::$forced = false;
+		}
 		// An address this plugin made itself, on the site's own sign-in page: followed also where the
 		// sign-in page lives on another host than the front of the site.
 		wp_redirect( self::challenge_url( $token, $interim ) ); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect
@@ -1103,16 +1217,17 @@ final class DoctorX_Hardening_Two_Step {
 	 * @param bool   $remember Whether they ticked "Remember me".
 	 * @param string $to       Where they were going.
 	 * @param bool   $interim  Whether it is the small sign-in box WordPress shows over a screen whose session ran out.
+	 * @param bool   $mail     Whether only a code sent by email is asked (somebody without two-step sign-in whose sign-in looked doubtful).
 	 * @return string The value that names this sign-in in the address of the code page.
 	 */
-	public static function start_challenge( $user_id, $remember = false, $to = '', $interim = false ) {
+	public static function start_challenge( $user_id, $remember = false, $to = '', $interim = false, $mail = false ) {
 		$token = wp_generate_password( 40, false, false );
 		$user  = get_userdata( (int) $user_id );
 		// Kept in the database with its own end time, not in a transient: a flush of the object cache
 		// in the middle of signing in no longer loses it (0.7.1; idea from BuyRealty, logic only).
 		DoctorX_Hardening_Hold::put(
 			hash( 'sha256', $token ),
-			array( 'user' => (int) $user_id, 'remember' => (bool) $remember, 'to' => (string) $to, 'interim' => (bool) $interim, 'made' => time(), 'pass' => $user ? self::pass_mark( $user ) : '' ),
+			array( 'user' => (int) $user_id, 'remember' => (bool) $remember, 'to' => (string) $to, 'interim' => (bool) $interim, 'made' => time(), 'pass' => $user ? self::pass_mark( $user ) : '', 'mail' => (bool) $mail ),
 			self::ASK_FOR,
 			(int) $user_id
 		);
@@ -1176,14 +1291,18 @@ final class DoctorX_Hardening_Two_Step {
 		$ch   = self::challenge( $token );
 		$user = $ch ? get_userdata( (int) $ch['user'] ) : false;
 		$key  = hash( 'sha256', (string) $token );
-		if ( ! $ch || ! $user || ! self::asked_of( $user->ID ) ) {
+		$mail = $ch && ! empty( $ch['mail'] );
+		if ( ! $ch || ! $user || ! ( $mail || ( ! self::$mail_step_only && self::asked_of( $user->ID ) ) ) ) {
 			return array( 'result' => 'gone' );
 		}
+		$forced                              = DoctorX_Hardening_Mail_Code::$forced;
 		DoctorX_Hardening_Mail_Code::$signin = true; // An emailed code counts here only (when that is switched on).
+		DoctorX_Hardening_Mail_Code::$forced = $mail; // Asked of somebody without two-step sign-in: only the emailed code.
 		try {
-			$by = self::try_code( $user->ID, $typed );
+			$by = $mail ? self::try_code( $user->ID, $typed, false, 'mail' ) : self::try_code( $user->ID, $typed );
 		} finally {
 			DoctorX_Hardening_Mail_Code::$signin = false;
+			DoctorX_Hardening_Mail_Code::$forced = $forced;
 		}
 		if ( 'app' === $by || 'backup' === $by || 'mail' === $by ) {
 			if ( ! DoctorX_Hardening_Hold::drop( $key ) ) {
@@ -1200,7 +1319,7 @@ final class DoctorX_Hardening_Two_Step {
 			}
 			return array( 'result' => 'ok', 'user' => $user, 'challenge' => $ch, 'by' => $by );
 		}
-		if ( 'wrong' === $by && self::looks_like_code( $typed ) && ! self::stale_app_code( $user->ID, $typed ) ) {
+		if ( 'wrong' === $by && ( $mail || self::looks_like_code( $typed ) ) && ! self::stale_app_code( $user->ID, $typed ) ) {
 			/** This action is documented in wp-includes/pluggable.php (tools that watch failed sign-ins see wrong codes too). */
 			do_action( 'wp_login_failed', $user->user_login, new WP_Error( 'drx_two_step_wrong', __( 'A wrong sign-in code was typed after the right password.', 'doctorx-hardening' ) ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress's own hook.
 		}
@@ -1269,6 +1388,7 @@ final class DoctorX_Hardening_Two_Step {
 		if ( ! $ch ) {
 			$away( 'gone' );
 		}
+		DoctorX_Hardening_Mail_Code::$forced = ! empty( $ch['mail'] ); // Somebody without two-step sign-in, asked for an emailed code.
 		$error  = '';
 		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : 'GET';
 		if ( 'POST' === $method && empty( $_COOKIE[ TEST_COOKIE ] ) ) {
@@ -1287,16 +1407,26 @@ final class DoctorX_Hardening_Two_Step {
 			$res   = self::answer( $token, $typed );
 			if ( 'ok' === $res['result'] ) {
 				self::$passed_by = (string) $res['by'];
+				if ( empty( $res['challenge']['mail'] ) && ! empty( $_POST['drxh_device'] ) ) {
+					/**
+					 * The second step was passed and "Remember this device" was ticked (the sign-in extras keep the list).
+					 *
+					 * @param WP_User $user Who signed in.
+					 */
+					do_action( 'doctorx_hardening_two_step_remember_device', $res['user'] );
+				}
 				self::finish( $res['user'], $res['challenge'] );
 			}
 			if ( 'wrong' !== $res['result'] ) {
 				$away( $res['result'], isset( $res['until'] ) ? (int) $res['until'] : 0 );
 			}
-			$error = self::readable( (int) $ch['user'] )
+			$error = ! empty( $ch['mail'] )
+				? __( 'That code is not right. Type the code of eight digits from the email we sent, or ask for a new one.', 'doctorx-hardening' )
+				: ( self::readable( (int) $ch['user'] )
 				? __( 'That code is not right. The app shows a new code every 30 seconds, and each code works once: if you have just used this one, wait for the next. If it keeps failing, check that your phone sets its clock automatically. If nobody\'s codes work, the clock of the website\'s server may be wrong (your web host can check).', 'doctorx-hardening' )
 				: ( self::stale_app_code( (int) $ch['user'], $typed )
 					? __( 'A code from the app cannot be checked on this site until you have set two-step sign-in up again (it was not counted as a wrong code). Type one of the backup codes you saved when you switched it on.', 'doctorx-hardening' )
-					: __( 'That is not one of your backup codes. Each backup code works once: type another of the codes you saved when you switched two-step sign-in on.', 'doctorx-hardening' ) );
+					: __( 'That is not one of your backup codes. Each backup code works once: type another of the codes you saved when you switched two-step sign-in on.', 'doctorx-hardening' ) ) );
 		}
 		// phpcs:enable
 		self::render_challenge( $token, $ch, $error );
@@ -1363,12 +1493,25 @@ final class DoctorX_Hardening_Two_Step {
 			$GLOBALS['interim_login'] = true; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the variable wp-login.php itself sets.
 		}
 		$app_ok = self::readable( (int) $ch['user'] );
+		$mail   = ! empty( $ch['mail'] );
+		if ( $mail && '' === DoctorX_Hardening_Mail_Code::$said && '' === $error ) {
+			$errors->add(
+				'drx_mail_code_asked',
+				DoctorX_Hardening_Mail_Code::sent_for( (int) $ch['user'], $token )
+					? __( 'To finish signing in, type the code of eight digits we have just sent to your email address. This step is asked when the site cannot be sure a sign-in comes from a person.', 'doctorx-hardening' )
+					: __( 'To finish signing in, ask for a code by email with the button below. This step is asked when the site cannot be sure a sign-in comes from a person.', 'doctorx-hardening' ),
+				'message'
+			);
+		}
 		// One press of the button sends the code once (assets/two-step-login.js, printed by login_footer()).
 		wp_enqueue_script( 'drxh-two-step-login', plugins_url( 'assets/two-step-login.js', DOCTORX_HARDENING_DIR . 'doctorx-hardening.php' ), array(), DOCTORX_HARDENING_VERSION, true );
 		login_header( __( 'Two-step sign-in', 'doctorx-hardening' ), '', $errors );
 		?>
 		<form name="drxh2fa" id="loginform" action="<?php echo esc_url( self::challenge_url( $token, ! empty( $ch['interim'] ) ) ); ?>" method="post" autocomplete="off">
-			<?php if ( $app_ok ) : ?>
+			<?php if ( $mail ) : ?>
+			<p><label for="drx_code"><?php esc_html_e( 'The code of eight digits from the email', 'doctorx-hardening' ); ?></label>
+				<input type="text" name="drx_code" id="drx_code" class="input" value="" size="20" autocomplete="one-time-code" inputmode="numeric" spellcheck="false" required></p>
+			<?php elseif ( $app_ok ) : ?>
 			<p><label for="drx_code"><?php esc_html_e( 'The six-digit code from your authenticator app', 'doctorx-hardening' ); ?></label>
 				<input type="text" name="drx_code" id="drx_code" class="input" value="" size="20" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" required></p>
 			<p class="description" style="margin-bottom:16px"><?php esc_html_e( 'No phone at hand? Type one of your backup codes instead.', 'doctorx-hardening' ); ?></p>
@@ -1377,6 +1520,17 @@ final class DoctorX_Hardening_Two_Step {
 			<p><label for="drx_code"><?php esc_html_e( 'One of your backup codes', 'doctorx-hardening' ); ?></label>
 				<input type="text" name="drx_code" id="drx_code" class="input" value="" size="20" autocomplete="off" autocapitalize="characters" spellcheck="false" required></p>
 			<?php endif; ?>
+			<?php
+			if ( ! $mail ) {
+				/**
+				 * Print more fields in the form that asks for the second step (the sign-in extras put
+				 * "Remember this device" here).
+				 *
+				 * @param array $ch The sign-in that is waiting.
+				 */
+				do_action( 'doctorx_hardening_two_step_form', $ch );
+			}
+			?>
 			<p class="submit"><input type="submit" name="wp-submit" id="wp-submit" class="button button-primary button-large" value="<?php esc_attr_e( 'Sign in', 'doctorx-hardening' ); ?>"></p>
 		</form>
 		<?php DoctorX_Hardening_Mail_Code::buttons( self::challenge_url( $token, ! empty( $ch['interim'] ) ), (int) $ch['user'] ); ?>

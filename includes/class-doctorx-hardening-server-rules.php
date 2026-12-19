@@ -67,7 +67,7 @@ final class DoctorX_Hardening_Server_Rules {
 			'webroot'   => array( __( 'Refuse files that should not be fetched', 'doctorx-hardening' ), __( 'readme.html and its renamed copies (readme-1a2b3c.html), license.txt, the .txt files of wp-includes, wp-config.php and every file whose name starts with wp-config, copies of PHP files (x.php.old, x.php-backup, x.php_), backups and dumps (.bak, .old, .orig, .save, .swp, .swo, .sql, also with more after them such as .bak-2026), archives in the site folder, .git, .env, .htaccess and other dot-files (but not /.well-known/), log files, and any .php file under wp-content asked for by its own address (WordPress loads those itself: a plugin that asks visitors to open one of its .php files directly, which is rare, would stop working).', 'doctorx-hardening' ) ),
 			'uploads'   => array( __( 'No PHP in uploads', 'doctorx-hardening' ), __( 'A .php file that somebody manages to upload into wp-content/uploads is not run.', 'doctorx-hardening' ) ),
 			'xmlrpc'    => array( __( 'Refuse xmlrpc.php', 'doctorx-hardening' ), __( 'The old remote-publishing door that password sprays use. Leave it unticked if Jetpack or the WordPress mobile app is used with this site.', 'doctorx-hardening' ) ),
-			'headers'   => array( __( 'Security headers', 'doctorx-hardening' ), __( 'HSTS, nosniff, a frame refusal, a referrer policy and a permissions policy on every answer, and no X-Powered-By. (nginx: a location that sets a header of its own drops the server\'s. The lines say where to repeat them.)', 'doctorx-hardening' ) ),
+			'headers'   => array( __( 'Security headers', 'doctorx-hardening' ), __( 'HSTS, nosniff, a frame refusal, a referrer policy and a permissions policy on every answer (a page that sends its own permissions policy, for example one that uses the microphone, keeps it, so the browser never gets two), and no X-Powered-By. (nginx: a location that sets a header of its own drops the server\'s. The lines say where to repeat them.)', 'doctorx-hardening' ) ),
 			'login'     => array( __( 'Slow down sign-in guessing', 'doctorx-hardening' ), __( 'At most 10 sign-in page requests a minute from one address (a little burst allowed). The server\'s own and trusted addresses are not limited.', 'doctorx-hardening' ) ),
 			'lanes'     => array( __( 'A ceiling for each lane of traffic (choose with care)', 'doctorx-hardening' ), __( 'How many requests may be open at the same moment, for the whole site, in each lane: visitors who are not signed in, signed-in people, callbacks that a plugin names through the doctorx_hardening_hook_paths filter (none unless one does), verified search crawlers, and answer engines inside the crawler lane. A flood from thousands of addresses then fills only its own lane, and what goes over its ceiling gets the "slow down" page (429) at no cost to PHP. The numbers suit a server with about 80 PHP workers: the lines say how to scale them. The server itself and the trusted addresses are not counted.', 'doctorx-hardening' ) ),
 			'flood'     => array( __( 'Flood limit for the whole site (choose with care)', 'doctorx-hardening' ), __( '240 requests a minute from one address with a burst of 120, then a "slow down" page (429). Verified search and answer-engine crawlers (the addresses Google, Bing, Apple, DuckDuckGo, OpenAI and Perplexity publish), the server itself and the trusted addresses are not limited. Needs the crawler list (the refresh script below).', 'doctorx-hardening' ) ),
@@ -163,6 +163,15 @@ final class DoctorX_Hardening_Server_Rules {
 			}
 			$http[] = 'limit_req_status 429;';
 		}
+		if ( isset( $on['headers'] ) ) {
+			$headers = self::headers();
+			$http[]  = '';
+			$http[]  = '# A page that sends its own permissions policy keeps it (for example to use the microphone), so the browser gets one. Every other answer gets ours.';
+			$http[]  = 'map $upstream_http_permissions_policy $doctorx_permissions_policy {';
+			$http[]  = '    default "";';
+			$http[]  = '    "" "' . $headers[ self::PAGE_OWN ] . '";';
+			$http[]  = '}';
+		}
 		if ( isset( $on['ai_training'] ) ) {
 			$http[] = '';
 			$http[] = '# AI training crawlers and bulk scrapers: no answer at all (444). The answer engines are not in the list.';
@@ -248,7 +257,13 @@ final class DoctorX_Hardening_Server_Rules {
 		if ( isset( $on['headers'] ) ) {
 			$server[] = '';
 			$server[] = '# Security headers. Any location that adds a header of its own must repeat these lines (nginx does not merge them).';
+			$server[] = '# $doctorx_permissions_policy comes from the map in the http lines: paste both parts together, or nginx will not start.';
 			foreach ( self::headers() as $name => $value ) {
+				if ( self::PAGE_OWN === $name ) {
+					// The map in the http lines: empty when the page sent its own, and nginx adds no header for an empty value.
+					$server[] = 'add_header ' . $name . ' $doctorx_permissions_policy always;';
+					continue;
+				}
 				$server[] = 'add_header ' . $name . ' "' . $value . '" always;';
 			}
 			$server[] = 'fastcgi_hide_header X-Powered-By;';
@@ -325,8 +340,10 @@ final class DoctorX_Hardening_Server_Rules {
 		}
 		if ( isset( $on['headers'] ) ) {
 			$lines[] = '<IfModule mod_headers.c>';
+			$lines[] = '    # The Permissions-Policy line needs Apache 2.4.10 or later (it checks the page did not send its own).';
 			foreach ( self::headers() as $name => $value ) {
-				$lines[] = '    Header always set ' . $name . ' "' . $value . '"';
+				// A page that sends its own permissions policy keeps it (for example to use the microphone): one header.
+				$lines[] = '    Header always set ' . $name . ' "' . $value . '"' . ( self::PAGE_OWN === $name ? ' "expr=-z resp(\'' . $name . '\')"' : '' );
 			}
 			$lines[] = '    Header always unset X-Powered-By';
 			$lines[] = '</IfModule>';
@@ -461,7 +478,10 @@ final class DoctorX_Hardening_Server_Rules {
 		return "// DoctorX Hardening: HTTPS behind a proxy (put above \"That's all, stop editing\"; remove to undo).\nif ( isset( \$_SERVER['HTTP_X_FORWARDED_PROTO'] ) && 'https' === strtolower( \$_SERVER['HTTP_X_FORWARDED_PROTO'] ) ) {\n\t\$_SERVER['HTTPS'] = 'on';\n}\n";
 	}
 
-	/** The headers every page gets. */
+	/** The header a page may send for itself: then ours is left out, so the browser never gets two. */
+	const PAGE_OWN = 'Permissions-Policy';
+
+	/** The headers every page gets (Permissions-Policy only where the page sent none of its own). */
 	public static function headers() {
 		return array(
 			'Strict-Transport-Security' => 'max-age=31536000',
@@ -493,8 +513,11 @@ final class DoctorX_Hardening_Server_Rules {
 			'optional' => array(
 				'https://search.developer.apple.com/applebot.json',
 				'https://duckduckgo.com/duckduckbot.json',
+				'https://developers.google.com/static/crawling/ipranges/user-triggered-fetchers.json',
+				'https://developers.google.com/static/crawling/ipranges/user-triggered-fetchers-google.json',
 				'https://openai.com/searchbot.json',
 				'https://openai.com/chatgpt-user.json',
+				'https://openai.com/gptbot.json',
 				'https://www.perplexity.ai/perplexitybot.json',
 				'https://www.perplexity.ai/perplexity-user.json',
 			),
@@ -512,7 +535,7 @@ final class DoctorX_Hardening_Server_Rules {
 		$feeds = self::crawler_feeds();
 		$sh    = "#!/bin/sh\n# DoctorX Hardening: refresh the verified crawler addresses for nginx (run once now, then weekly from cron, as root).\n";
 		$sh   .= "# Writes /etc/nginx/conf.d/doctorx-crawlers.inc" . ( $cloudflare ? ' and doctorx-cloudflare-allow.inc' : '' ) . ", tests nginx, reloads it; keeps the old file when a download fails.\n";
-		$sh   .= "# Google and Bing are required (each list must hold addresses). Apple, DuckDuckGo, OpenAI and Perplexity are added when they download.\nset -u\nD=/etc/nginx/conf.d\nT=\$(mktemp -d)\n";
+		$sh   .= "# Google and Bing are required (each list must hold addresses). Google user-triggered fetchers, Apple, DuckDuckGo, OpenAI and Perplexity are added when they download.\nset -u\nD=/etc/nginx/conf.d\nT=\$(mktemp -d)\n";
 		$sh   .= "ok=1\nn=0\nfor u in " . implode( ' ', $feeds['required'] ) . "; do\n  n=\$((n+1)); curl -fsSL --max-time 30 -o \"\$T/r\$n.json\" \"\$u\" || ok=0\ndone\n";
 		$sh   .= "[ \"\$ok\" = 1 ] || { echo 'a crawler list could not be downloaded: the old file stays'; rm -rf \"\$T\"; exit 1; }\n";
 		$sh   .= "for u in " . implode( ' ', $feeds['optional'] ) . "; do\n  n=\$((n+1)); curl -fsSL --max-time 30 -o \"\$T/o\$n.json\" \"\$u\" || { echo \"left out for now: \$u\"; rm -f \"\$T/o\$n.json\"; }\ndone\n";

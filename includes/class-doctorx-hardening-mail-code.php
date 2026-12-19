@@ -29,8 +29,29 @@ final class DoctorX_Hardening_Mail_Code {
 	/** @var string What the code page says after a code was sent. */
 	public static $said = '';
 
+	/**
+	 * True only while a sign-in that asks for nothing but an emailed code is handled (the
+	 * reCAPTCHA check of the sign-in extras found it doubtful): then the code is offered even
+	 * where the switch below is off.
+	 *
+	 * @var bool
+	 */
+	public static $forced = false;
+
 	public static function on() {
-		return DoctorX_Hardening_Guard::on( 'mail_code' );
+		return self::$forced || DoctorX_Hardening_Guard::on( 'mail_code' );
+	}
+
+	/**
+	 * Was a code sent for this sign-in already?
+	 *
+	 * @param int    $user_id User.
+	 * @param string $token   The value that names the sign-in.
+	 * @return bool
+	 */
+	public static function sent_for( $user_id, $token ) {
+		$st = get_user_meta( (int) $user_id, self::META, true );
+		return is_array( $st ) && isset( $st['token'] ) && substr( hash( 'sha256', (string) $token ), 0, 16 ) === $st['token'] && ! empty( $st['until'] ) && (int) $st['until'] > time();
 	}
 
 	/** Could this be an emailed code (eight digits)? Never while the switch is off. */
@@ -161,7 +182,7 @@ final class DoctorX_Hardening_Mail_Code {
 			return;
 		}
 		echo '<form method="post" action="' . esc_url( $action_url ) . '" id="drx-mail-code-form" style="margin-top:12px">';
-		echo '<button type="submit" name="drx_send_code" value="mail" class="button button-secondary" id="drx-mail-code">' . esc_html__( 'Email me a code instead', 'doctorx-hardening' ) . '</button>';
+		echo '<button type="submit" name="drx_send_code" value="mail" class="button button-secondary" id="drx-mail-code">' . ( self::$forced ? esc_html__( 'Email me a new code', 'doctorx-hardening' ) : esc_html__( 'Email me a code instead', 'doctorx-hardening' ) ) . '</button>';
 		if ( self::text_offered( (int) $user_id ) ) {
 			echo ' <button type="submit" name="drx_send_code" value="text" class="button button-secondary" id="drx-text-code">' . esc_html__( 'Text me a code', 'doctorx-hardening' ) . '</button>';
 		}

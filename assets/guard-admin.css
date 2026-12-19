@@ -24,3 +24,21 @@
 #drx-guard .drx-g-wave-path{overflow-wrap:anywhere}
 #drx-guard .drx-g-wave-hit td{background:#fcf0f1}
 @media (max-width:600px){#drx-guard .drx-g-wave th,#drx-guard .drx-g-wave td{padding:6px 4px;font-size:13px}}
+#drx-scan{max-width:1100px}
+#drx-scan p{max-width:760px}
+#drx-scan form.drx-scan-btn{display:inline-block;margin:0 .4em .4em 0}
+#drx-scan .drx-scan-table td,#drx-scan .drx-scan-table th{overflow-wrap:anywhere;vertical-align:top}
+#drx-scan .drx-scan-level{display:inline-block;padding:0 .5em;border-radius:3px;font-weight:600;white-space:nowrap}
+#drx-scan .drx-scan-critical{background:#8a2424;color:#fff}
+#drx-scan .drx-scan-high{background:#d63638;color:#fff}
+#drx-scan .drx-scan-medium{background:#dba617;color:#1d2327}
+#drx-scan .drx-scan-low{background:#dcdcde;color:#1d2327}
+#drx-scan details{margin:1em 0}
+#drx-scan details summary{cursor:pointer;font-weight:600}
+
+/* The Firewall tab. */
+.drx-fw-inline{display:inline-block;margin:0 .4em .2em 0}
+.drx-fw-card{max-width:980px}
+.drx-fw-card textarea{width:100%;max-width:560px}
+.drx-fw-log td{word-break:break-all}
+.drx-fw-pre{background:#f6f7f7;padding:.6em .8em;white-space:pre-wrap;max-width:760px}

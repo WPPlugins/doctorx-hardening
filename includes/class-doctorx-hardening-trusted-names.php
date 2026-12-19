@@ -607,9 +607,11 @@ final class DoctorX_Hardening_Trusted_Names {
 			return sprintf( __( '%s: not looked up yet. Until it is, it makes no address trusted.', 'doctorx-hardening' ), $name );
 		}
 		$ips = array_values( array_filter( array( (string) ( $e['ip'] ?? '' ), (string) ( $e['ip6'] ?? '' ) ) ) );
+		// Joins two internet addresses (its own line, so no note for translators of another text is attached to it).
+		$and = ' ' . __( 'and', 'doctorx-hardening' ) . ' ';
 		if ( $ips ) {
 			/* translators: 1: host name, 2: one internet address, or two joined by "and", 3: how long ago */
-			$out = sprintf( __( '%1$s points to %2$s, which is trusted now (last looked up: %3$s).', 'doctorx-hardening' ), $name, implode( ' ' . __( 'and', 'doctorx-hardening' ) . ' ', $ips ), DoctorX_Hardening_Two_Step::when_words( (int) $e['at'] ) );
+			$out = sprintf( __( '%1$s points to %2$s, which is trusted now (last looked up: %3$s).', 'doctorx-hardening' ), $name, implode( $and, $ips ), DoctorX_Hardening_Two_Step::when_words( (int) $e['at'] ) );
 		} else {
 			/* translators: %s: host name */
 			$out = sprintf( __( '%s has no good address now, so it makes no address trusted.', 'doctorx-hardening' ), $name );
@@ -626,7 +628,7 @@ final class DoctorX_Hardening_Trusted_Names {
 		$dropped = isset( $e['dropped'] ) && is_array( $e['dropped'] ) ? $e['dropped'] : array();
 		if ( 'stale' === (string) ( $e['note'] ?? '' ) && $dropped ) {
 			/* translators: %s: one internet address, or two joined by "and" */
-			$out .= ' ' . sprintf( __( 'No lookup has answered for more than a day, so its last address %s is no longer trusted. It is trusted again when a lookup finds it.', 'doctorx-hardening' ), implode( ' ' . __( 'and', 'doctorx-hardening' ) . ' ', array_values( $dropped ) ) );
+			$out .= ' ' . sprintf( __( 'No lookup has answered for more than a day, so its last address %s is no longer trusted. It is trusted again when a lookup finds it.', 'doctorx-hardening' ), implode( $and, array_values( $dropped ) ) );
 			$told  = true;
 		}
 		foreach ( array( 'note' => 'ip', 'note6' => 'ip6' ) as $nk => $key ) {
@@ -644,12 +646,12 @@ final class DoctorX_Hardening_Trusted_Names {
 			$out .= ' ' . ( 'failed' === $note ? '' : $kind . ': ' ) . $why[ $note ] . ( 'failed' !== $note && 'gone' !== $note && '' !== (string) $e['seen'] ? ' (' . $e['seen'] . ')' : '' );
 			if ( 'failed' === $note && $ips ) {
 				/* translators: %s: one internet address, or two joined by "and" */
-				$out .= ' ' . sprintf( __( 'The last good address, %s, is kept.', 'doctorx-hardening' ), implode( ' ' . __( 'and', 'doctorx-hardening' ) . ' ', $ips ) ) . ' ' . __( 'While lookups fail, it is kept for a day at most.', 'doctorx-hardening' );
+				$out .= ' ' . sprintf( __( 'The last good address, %s, is kept.', 'doctorx-hardening' ), implode( $and, $ips ) ) . ' ' . __( 'While lookups fail, it is kept for a day at most.', 'doctorx-hardening' );
 			} elseif ( 'gone' === $note && '' !== $ip ) {
 				/* translators: %s: internet address */
 				$out .= ' ' . sprintf( __( 'The last good address, %s, is kept until the next lookup. If that one finds none either, it is no longer trusted.', 'doctorx-hardening' ), $ip );
 			} elseif ( '' !== $ip ) {
-				/* translators: %s: internet address */
+				/* translators: %s: one internet address, or two joined by "and" */
 				$out .= ' ' . sprintf( __( 'The last good address, %s, is kept.', 'doctorx-hardening' ), $ip );
 			} elseif ( ! $ips && ! $told ) {
 				$out .= ' ' . __( 'Nothing is trusted from it until a lookup finds one public address.', 'doctorx-hardening' );

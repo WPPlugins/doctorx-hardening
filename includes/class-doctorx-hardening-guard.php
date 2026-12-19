@@ -900,6 +900,9 @@ final class DoctorX_Hardening_Guard {
 		if ( 'drxh_paused' === $code ) {
 			return; // Already paused: another try is not another failure (and does not make the pause longer).
 		}
+		if ( 'drxh_breached_password' === $code ) {
+			return; // The right password, refused because it is known from a data breach (sign-in extras): not a guess.
+		}
 		$ip = self::ip();
 		if ( self::never_paused( $ip ) || self::paused_until( $ip ) ) {
 			return; // Already paused (whatever another plugin made of the refusal): not counted again, the pause not made longer.
@@ -921,8 +924,13 @@ final class DoctorX_Hardening_Guard {
 			)
 		);
 		$unknown = ! empty( $s['lock_names'] ) && in_array( $code, array( 'invalid_username', 'invalid_email' ), true );
+		// A name on the list of blocked user names (sign-in extras), which is not an account here: paused at once, even from a known address.
+		$listed  = in_array( $code, array( 'invalid_username', 'invalid_email' ), true ) && class_exists( 'DoctorX_Hardening_Login_Extras', false ) && DoctorX_Hardening_Login_Extras::blocked_name( $username );
 		$why     = '';
-		if ( $unknown && ! $known ) {
+		if ( $listed ) {
+			/* translators: %s: the name that was typed (cut short) */
+			$why = sprintf( __( 'tried a blocked user name (%s)', 'doctorx-hardening' ), mb_substr( sanitize_user( (string) $username ), 0, 40 ) );
+		} elseif ( $unknown && ! $known ) {
 			/* translators: %s: the name that was typed (cut short) */
 			$why = sprintf( __( 'tried a name that is not an account here (%s)', 'doctorx-hardening' ), mb_substr( sanitize_user( (string) $username ), 0, 40 ) );
 		} elseif ( $recent >= (int) $s['lock_fails'] ) {

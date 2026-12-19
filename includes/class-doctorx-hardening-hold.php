@@ -30,7 +30,7 @@ class DoctorX_Hardening_Hold {
 	const INDEX = 'drxh_hold_index';
 
 	/** The names of the rows kept on accounts (for the uninstaller). */
-	const NAMES = array( 'show', 'reset', 'cf', 'cf_office', 'cf_stale', 'guard_msg', 'sectest', 'said', 'imported', 'backfilled', 'stopped', 'places_msg', 'front_msg' );
+	const NAMES = array( 'show', 'reset', 'cf', 'cf_office', 'cf_stale', 'guard_msg', 'sectest', 'said', 'imported', 'backfilled', 'stopped', 'places_msg', 'front_msg', 'signin_msg', 'scan_msg', 'fw_msg' );
 
 	/**
 	 * Name of the account's own list of its sign-ins waiting for a code (one meta row per sign-in, only the
